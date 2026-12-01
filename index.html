@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML Creator — Auto Pages Link &amp; Dual Push</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Consolas, Monaco, Arial, sans-serif;
+      background: #121417;
+      color: #e6edf3;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Top Toolbar */
+    .toolbar {
+      padding: 8px 10px;
+      background: #1b1f24;
+      border-bottom: 1px solid #30363d;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: bold;
+      font-size: 14px;
+      color: #58a6ff;
+      margin-right: 4px;
+    }
+    button, select, input.inp {
+      padding: 6px 9px;
+      font-size: 12px;
+      font-family: inherit;
+      background: #21262d;
+      color: #e6edf3;
+      border: 1px solid #3b434d;
+      border-radius: 5px;
+    }
+    button, select {
+      cursor: pointer;
+    }
+    button:hover, select:hover {
+      background: #2d333b;
+      border-color: #58a6ff;
+    }
+    input.inp:focus {
+      outline: none;
+      border-color: #58a6ff;
+    }
+    .btn-red {
+      background: #3b1518 !important;
+      border-color: #f85149 !important;
+      color: #ffa198 !important;
+      font-weight: bold;
+    }
+    .btn-primary {
+      background: #1f3a5f !important;
+      border-color: #58a6ff !important;
+      color: #a5d6ff !important;
+      font-weight: bold;
+    }
+    .btn-gh {
+      background: #1b3b28 !important;
+      border-color: #3fb950 !important;
+      color: #7ee787 !important;
+      font-weight: bold;
+    }
+    #statusMsg {
+      font-size: 12px;
+      color: #7ee787;
+      margin-left: auto;
+    }
+
+    /* GitHub Bars */
+    .gh-section {
+      padding: 8px 10px;
+      background: #0f141a;
+      border-bottom: 1px solid #30363d;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 8px;
+    }
+    .gh-box {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 8px;
+    }
+    .gh-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #7ee787;
+      margin-bottom: 6px;
+    }
+    .gh-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .gh-row:last-child {
+      margin-bottom: 0;
+    }
+    .inp.xs { width: 105px; }
+    .inp.sm { width: 135px; }
+    .inp.md { width: 165px; }
+    .inp.tok { width: 175px; }
+    .inp.url { flex: 1; min-width: 210px; color: #a5d6ff; }
+    .chk-label {
+      font-size: 12px;
+      color: #c9d1d9;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    /* Repo File Browser */
+    #repoBrowser {
+      display: none;
+      padding: 8px 10px;
+      background: #0d1117;
+      border-bottom: 1px solid #30363d;
+    }
+    .browser-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: #58a6ff;
+      font-weight: bold;
+    }
+    .file-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .file-chip {
+      padding: 5px 9px;
+      font-size: 12px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      color: #e6edf3;
+      cursor: pointer;
+    }
+    .file-chip:hover {
+      border-color: #58a6ff;
+      background: #1f2937;
+    }
+
+    /* Patch Panels */
+    .panels {
+      padding: 8px 10px;
+      background: #161b22;
+      border-bottom: 1px solid #30363d;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 8px;
+    }
+    .card {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 8px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      color: #c9d1d9;
+    }
+    .split-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    textarea.box {
+      width: 100%;
+      height: 68px;
+      padding: 6px 8px;
+      background: #161b22;
+      color: #e6edf3;
+      border: 1px solid #30363d;
+      border-radius: 5px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+    textarea.box:focus {
+      border-color: #58a6ff;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Main Code + Preview Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1;
+      min-height: 360px;
+    }
+    .workspace.preview-hidden {
+      grid-template-columns: 1fr;
+    }
+    .workspace.preview-hidden #previewFrame {
+      display: none;
+    }
+    @media (max-width: 768px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .editor-wrap {
+      position: relative;
+      height: 420px;
+      border-right: 1px solid #30363d;
+      border-bottom: 1px solid #30363d;
+      overflow: hidden;
+      background: #0d1117;
+    }
+    .code-shared {
+      margin: 0;
+      padding: 10px;
+      width: 100%;
+      height: 100%;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      tab-size: 4;
+      border: none;
+      outline: none;
+    }
+    #backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      color: transparent;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .red-mark {
+      background: rgba(248, 81, 73, 0.32);
+      outline: 2px solid #ff4d4d;
+      border-radius: 2px;
+    }
+    #codeArea {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      color: #e6edf3;
+      resize: none;
+      overflow: auto;
+    }
+    #previewFrame {
+      width: 100%;
+      height: 420px;
+      border: none;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <!-- File & Editor Toolbar -->
+  <div class="toolbar">
+    <span class="brand">HTML Creator</span>
+    <button class="btn-primary" onclick="newFileWithPrompt()">New File</button>
+    <select id="myFilesSelect" title="ഉണ്ടാക്കിയ ഫയലുകൾ തിരഞ്ഞെടുക്കാം" onchange="selectSavedFile(this.value)">
+      <option value="">-- My Files --</option>
+    </select>
+    <input type="text" id="currentFileName" class="inp sm" value="new-page.html" placeholder="File name (.html)" oninput="syncCurrentFileEntry(); updatePagesLinkPreview();" />
+    <button onclick="browseCreatorRepo()">Browse Repo</button>
+    <button class="btn-primary" onclick="updatePreview()">Run Preview</button>
+    <button onclick="togglePreviewVisibility()" id="togglePrevBtn">Hide Preview</button>
+    <button onclick="undoChange()">Undo</button>
+    <button onclick="clearHighlight()">Clear Red</button>
+    <button class="btn-gh" onclick="downloadAndPushAll()">Download &amp; Push All</button>
+    <span id="statusMsg">Ready</span>
+  </div>
+
+  <!-- GitHub Creator Repo & Other Target Repo -->
+  <div class="gh-section">
+    <!-- A. Creator's Own Repo -->
+    <div class="gh-box">
+      <div class="gh-title">A. Creator Repo (സ്വന്തം Repo — ഫയലുകൾ സേവ് ചെയ്യാനും എടുക്കാനും)</div>
+      <div class="gh-row">
+        <input type="text" id="homeOwner" class="inp xs" placeholder="Owner" oninput="saveConfig(); updatePagesLinkPreview();" />
+        <input type="text" id="homeRepo" class="inp sm" placeholder="Creator Repo" oninput="saveConfig()" />
+        <input type="text" id="homeFolder" class="inp xs" placeholder="Folder (e.g. pages)" value="pages" oninput="saveConfig()" />
+        <input type="text" id="homeBranch" class="inp xs" placeholder="Branch" value="main" oninput="saveConfig()" />
+      </div>
+      <div class="gh-row">
+        <input type="password" id="ghToken" class="inp tok" placeholder="GitHub Token (നൽകിയാൽ സേവ് ആകും)" oninput="saveConfig()" />
+        <button onclick="browseCreatorRepo()">List Files</button>
+      </div>
+    </div>
+
+    <!-- B. Any Other Target Repo + Auto Pages Link -->
+    <div class="gh-box">
+      <div class="gh-title">B. Target Repo &amp; Pages Link</div>
+      <div class="gh-row">
+        <input type="text" id="targetOwner" class="inp xs" placeholder="Owner (Default=Home)" oninput="updatePagesLinkPreview()" />
+        <input type="text" id="targetRepo" class="inp sm" placeholder="Target Repo Name" oninput="updatePagesLinkPreview()" />
+        <input type="text" id="targetPath" class="inp md" placeholder="Path (e.g. index.html)" oninput="updatePagesLinkPreview()" />
+        <input type="text" id="targetBranch" class="inp xs" placeholder="Branch" value="main" />
+      </div>
+      <div class="gh-row">
+        <input type="text" id="targetCommitMsg" class="inp md" placeholder="Commit message" value="Update via HTML Creator" />
+        <label class="chk-label">
+          <input type="checkbox" id="autoCreateRepo" checked />
+          ഇല്ലെങ്കിൽ Repo താനേ ക്രിയേറ്റ് ചെയ്യുക
+        </label>
+        <label class="chk-label">
+          <input type="checkbox" id="privateRepo" />
+          Private
+        </label>
+      </div>
+      <div class="gh-row">
+        <input type="text" id="pagesLinkBox" class="inp url" readonly placeholder="GitHub Pages Link ഇവിടെ താനേ വരും..." />
+        <button onclick="copyPagesLink()">Copy Link</button>
+        <button onclick="openPagesLink()">Open</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Repo File Browser Drawer -->
+  <div id="repoBrowser">
+    <div class="browser-head">
+      <span id="browserTitle">Creator Repo Files</span>
+      <button onclick="closeBrowser()">Close</button>
+    </div>
+    <div class="file-list" id="fileList"></div>
+  </div>
+
+  <!-- Find/Replace & Add New Code -->
+  <div class="panels">
+    <div class="card">
+      <div class="card-head">
+        <span>1. Find &amp; Replace (പഴയ കോഡ് മാറ്റാൻ)</span>
+      </div>
+      <div class="split-inputs">
+        <textarea id="findBox" class="box" placeholder="Find (പഴയ കോഡ്)..."></textarea>
+        <textarea id="replaceBox" class="box" placeholder="Replace (പുതിയ കോഡ്)..."></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn-red" onclick="findInCode()">Find (Red)</button>
+        <button onclick="replaceFullBlock(false)">Replace</button>
+        <button onclick="replaceFullBlock(true)">Replace All</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span>2. Add New Code (പുതിയ കോഡ് ചേർക്കാൻ)</span>
+        <select id="codeTypeSelect">
+          <option value="html">HTML (&lt;body&gt;)</option>
+          <option value="css">CSS (&lt;style&gt;)</option>
+          <option value="js">JS (&lt;script&gt;)</option>
+        </select>
+      </div>
+      <textarea id="newCodeBox" class="box" placeholder="പുതിയതായി ചേർക്കേണ്ട HTML / CSS / JS കോഡ് ഇവിടെ ഇടുക..."></textarea>
+      <div class="actions">
+        <button class="btn-primary" onclick="addNewCode()">Add Code</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editor & Preview -->
+  <div class="workspace" id="workspace">
+    <div class="editor-wrap">
+      <div id="backdrop" class="code-shared" aria-hidden="true"></div>
+      <textarea id="codeArea" class="code-shared" oninput="onCodeInput()" onscroll="syncScroll()"></textarea>
+    </div>
+    <iframe id="previewFrame"></iframe>
+  </div>
+
+  <script>
+    const DRAFT_KEY = "html_creator_draft_v5";
+    const FILES_MAP_KEY = "html_creator_files_v5";
+    const CONFIG_KEY = "html_creator_gh_config_v5";
+
+    const BLANK_TEMPLATE = `<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Page</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 16px; }
+  </style>
+</head>
+<body>
+  <h2>പുതിയ പേജ്</h2>
+  <p>ഇവിടെ കോഡ് തയാറാക്കാം.</p>
+</body>
+</html>`;
+
+    const workspace = document.getElementById("workspace");
+    const togglePrevBtn = document.getElementById("togglePrevBtn");
+    const myFilesSelect = document.getElementById("myFilesSelect");
+    const currentFileName = document.getElementById("currentFileName");
+    const codeArea = document.getElementById("codeArea");
+    const backdrop = document.getElementById("backdrop");
+    const previewFrame = document.getElementById("previewFrame");
+    const findBox = document.getElementById("findBox");
+    const replaceBox = document.getElementById("replaceBox");
+    const codeTypeSelect = document.getElementById("codeTypeSelect");
+    const newCodeBox = document.getElementById("newCodeBox");
+    const statusMsg = document.getElementById("statusMsg");
+
+    const homeOwner = document.getElementById("homeOwner");
+    const homeRepo = document.getElementById("homeRepo");
+    const homeFolder = document.getElementById("homeFolder");
+    const homeBranch = document.getElementById("homeBranch");
+    const ghToken = document.getElementById("ghToken");
+
+    const targetOwner = document.getElementById("targetOwner");
+    const targetRepo = document.getElementById("targetRepo");
+    const targetPath = document.getElementById("targetPath");
+    const targetBranch = document.getElementById("targetBranch");
+    const targetCommitMsg = document.getElementById("targetCommitMsg");
+    const autoCreateRepo = document.getElementById("autoCreateRepo");
+    const privateRepo = document.getElementById("privateRepo");
+    const pagesLinkBox = document.getElementById("pagesLinkBox");
+
+    const repoBrowser = document.getElementById("repoBrowser");
+    const browserTitle = document.getElementById("browserTitle");
+    const fileList = document.getElementById("fileList");
+
+    let previousCode = "";
+    let inputTimer = null;
+    let savedFilesMap = {};
+
+    function norm(s) {
+      return s.replace(/\r\n/g, "\n");
+    }
+
+    function esc(s) {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = b64.replace(/\n/g, "");
+      const bin = atob(clean);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    function sanitizeFileName(name) {
+      let n = (name || "new-page.html").trim().replace(/^\/+/, "");
+      if (!n) n = "new-page.html";
+      if (!n.includes(".")) n += ".html";
+      return n;
+    }
+
+    function buildPagesUrl(owner, repo, filePath) {
+      if (!owner || !repo) return "";
+      const cleanPath = (filePath || "").replace(/^\/+/, "");
+      if (!cleanPath || cleanPath.toLowerCase() === "index.html") {
+        return `https://${owner}.github.io/${repo}/`;
+      }
+      return `https://${owner}.github.io/${repo}/${cleanPath}`;
+    }
+
+    function updatePagesLinkPreview() {
+      const owner = (targetOwner.value.trim() || homeOwner.value.trim());
+      const repo = targetRepo.value.trim();
+      const fname = sanitizeFileName(currentFileName.value);
+      const rawPath = (targetPath.value.trim() || fname);
+      pagesLinkBox.value = buildPagesUrl(owner, repo, rawPath);
+    }
+
+    function copyPagesLink() {
+      const link = pagesLinkBox.value.trim();
+      if (!link) {
+        statusMsg.textContent = "Copy ചെയ്യാൻ ലിങ്ക് ഇല്ല";
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => {
+          statusMsg.textContent = "Pages ലിങ്ക് കോപ്പി ചെയ്തു";
+        }).catch(() => fallbackCopy(link));
+      } else {
+        fallbackCopy(link);
+      }
+    }
+
+    function fallbackCopy(text) {
+      pagesLinkBox.focus();
+      pagesLinkBox.select();
+      try {
+        document.execCommand("copy");
+        statusMsg.textContent = "Pages ലിങ്ക് കോപ്പി ചെയ്തു";
+      } catch (e) {
+        statusMsg.textContent = "ലിങ്ക് സെലക്ട് ചെയ്ത് കോപ്പി ചെയ്യുക";
+      }
+    }
+
+    function openPagesLink() {
+      const link = pagesLinkBox.value.trim();
+      if (!link) {
+        statusMsg.textContent = "തുറക്കാൻ ലിങ്ക് ഇല്ല";
+        return;
+      }
+      window.open(link, "_blank", "noopener");
+    }
+
+    function loadFilesMap() {
+      try {
+        const raw = localStorage.getItem(FILES_MAP_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            savedFilesMap = parsed;
+          }
+        }
+      } catch (e) {}
+      refreshMyFilesDropdown();
+    }
+
+    function persistFilesMap() {
+      try {
+        localStorage.setItem(FILES_MAP_KEY, JSON.stringify(savedFilesMap));
+      } catch (e) {}
+      refreshMyFilesDropdown();
+    }
+
+    function refreshMyFilesDropdown() {
+      const active = sanitizeFileName(currentFileName.value);
+      myFilesSelect.innerHTML = `<option value="">-- My Files (${Object.keys(savedFilesMap).length}) --</option>`;
+      Object.keys(savedFilesMap).sort().forEach(fname => {
+        const opt = document.createElement("option");
+        opt.value = fname;
+        opt.textContent = fname;
+        if (fname === active) opt.selected = true;
+        myFilesSelect.appendChild(opt);
+      });
+    }
+
+    function syncCurrentFileEntry() {
+      const fname = sanitizeFileName(currentFileName.value);
+      savedFilesMap[fname] = codeArea.value;
+      persistFilesMap();
+      saveDraft();
+    }
+
+    function selectSavedFile(fname) {
+      if (!fname || !savedFilesMap.hasOwnProperty(fname)) return;
+      previousCode = codeArea.value;
+      currentFileName.value = fname;
+      codeArea.value = savedFilesMap[fname];
+      saveDraft();
+      renderBackdrop();
+      updatePagesLinkPreview();
+      statusMsg.textContent = "തിരഞ്ഞെടുത്ത ഫയൽ: " + fname;
+    }
+
+    function newFileWithPrompt() {
+      const suggested = "page-" + new Date().toISOString().slice(11, 19).replace(/:/g, "") + ".html";
+      const entered = window.prompt("പുതിയ ഫയലിന്റെ പേര് നൽകുക (ഉദാ: about.html):", suggested);
+      if (entered === null) return;
+
+      const fname = sanitizeFileName(entered || suggested);
+      previousCode = codeArea.value;
+      currentFileName.value = fname;
+      codeArea.value = BLANK_TEMPLATE;
+      savedFilesMap[fname] = codeArea.value;
+      persistFilesMap();
+      saveDraft();
+      renderBackdrop();
+      updatePagesLinkPreview();
+      statusMsg.textContent = "പുതിയ ഫയൽ ഉണ്ടാക്കി: " + fname;
+    }
+
+    function saveConfig() {
+      try {
+        const cfg = {
+          homeOwner: homeOwner.value.trim(),
+          homeRepo: homeRepo.value.trim(),
+          homeFolder: homeFolder.value.trim(),
+          homeBranch: homeBranch.value.trim() || "main",
+          ghToken: ghToken.value
+        };
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+      } catch (e) {}
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (cfg.homeOwner) homeOwner.value = cfg.homeOwner;
+        if (cfg.homeRepo) homeRepo.value = cfg.homeRepo;
+        if (cfg.homeFolder !== undefined) homeFolder.value = cfg.homeFolder;
+        if (cfg.homeBranch) homeBranch.value = cfg.homeBranch;
+        if (cfg.ghToken) ghToken.value = cfg.ghToken;
+      } catch (e) {}
+    }
+
+    function saveDraft() {
+      try {
+        const fname = sanitizeFileName(currentFileName.value);
+        savedFilesMap[fname] = codeArea.value;
+        localStorage.setItem(FILES_MAP_KEY, JSON.stringify(savedFilesMap));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({
+          fileName: fname,
+          code: codeArea.value
+        }));
+      } catch (e) {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (d.fileName) currentFileName.value = d.fileName;
+          if (typeof d.code === "string") {
+            codeArea.value = d.code;
+            const fname = sanitizeFileName(currentFileName.value);
+            if (!savedFilesMap[fname]) {
+              savedFilesMap[fname] = codeArea.value;
+              persistFilesMap();
+            } else {
+              refreshMyFilesDropdown();
+            }
+            statusMsg.textContent = "Draft restored";
+            return;
+          }
+        }
+      } catch (e) {}
+      codeArea.value = BLANK_TEMPLATE;
+      const fname = sanitizeFileName(currentFileName.value);
+      savedFilesMap[fname] = codeArea.value;
+      persistFilesMap();
+      statusMsg.textContent = "Ready";
+    }
+
+    function ghHeaders(token) {
+      const h = {
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+      if (token) h["Authorization"] = "Bearer " + token;
+      return h;
+    }
+
+    async function ghEnsureRepoExists({ owner, repo, token, isPrivate }) {
+      const headers = ghHeaders(token);
+      const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+      const checkRes = await fetch(repoUrl, { headers });
+
+      if (checkRes.ok) {
+        return { created: false };
+      }
+      if (checkRes.status !== 404) {
+        const err = await checkRes.json().catch(() => ({}));
+        throw new Error(err.message || ("Repo check failed: " + checkRes.status));
+      }
+
+      const userRes = await fetch("https://api.github.com/user", { headers });
+      const userData = await userRes.json().catch(() => ({}));
+      const authLogin = (userData && userData.login) ? userData.login : "";
+
+      const isOrg = authLogin && owner.toLowerCase() !== authLogin.toLowerCase();
+      const createUrl = isOrg
+        ? `https://api.github.com/orgs/${encodeURIComponent(owner)}/repos`
+        : "https://api.github.com/user/repos";
+
+      const createRes = await fetch(createUrl, {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify({
+          name: repo,
+          private: Boolean(isPrivate),
+          auto_init: true
+        })
+      });
+
+      const createData = await createRes.json().catch(() => ({}));
+      if (!createRes.ok) {
+        throw new Error(createData.message || ("Repo create failed: " + createRes.status));
+      }
+
+      await new Promise(r => setTimeout(r, 800));
+      return { created: true };
+    }
+
+    async function ghPutFile({ owner, repo, path, branch, token, content, message }) {
+      const cleanPath = path.replace(/^\/+/, "");
+      const baseApi = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath.split("/").map(encodeURIComponent).join("/")}`;
+      const headers = ghHeaders(token);
+
+      let sha = null;
+      const checkRes = await fetch(`${baseApi}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (checkRes.ok) {
+        const info = await checkRes.json();
+        if (info && info.sha) sha = info.sha;
+      } else if (checkRes.status !== 404) {
+        const err = await checkRes.json().catch(() => ({}));
+        throw new Error(err.message || ("Check failed: " + checkRes.status));
+      }
+
+      const payload = {
+        message: message,
+        content: utf8ToBase64(content),
+        branch: branch
+      };
+      if (sha) payload.sha = sha;
+
+      const putRes = await fetch(baseApi, {
+        method: "PUT",
+        headers: headers,
+        body: JSON.stringify(payload)
+      });
+      const putData = await putRes.json().catch(() => ({}));
+      if (!putRes.ok) {
+        throw new Error(putData.message || ("Push failed: " + putRes.status));
+      }
+      return putData;
+    }
+
+    function triggerFileDownload(fname, content) {
+      const blob = new Blob([content], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function downloadAndPushAll() {
+      const fname = sanitizeFileName(currentFileName.value);
+      currentFileName.value = fname;
+      saveDraft();
+      refreshMyFilesDropdown();
+      updatePagesLinkPreview();
+
+      const results = [];
+
+      // 1. Download file locally
+      try {
+        triggerFileDownload(fname, codeArea.value);
+        results.push("1. Downloaded (" + fname + ")");
+      } catch (err) {
+        results.push("1. Download failed: " + err.message);
+      }
+
+      const token = ghToken.value.trim();
+      const hOwner = homeOwner.value.trim();
+      const hRepo = homeRepo.value.trim();
+      const hFolder = homeFolder.value.trim().replace(/^\/+|\/+$/g, "");
+      const hBranch = homeBranch.value.trim() || "main";
+
+      // 2. Push to Creator Repo
+      if (token && hOwner && hRepo) {
+        const creatorPath = hFolder ? `${hFolder}/${fname}` : fname;
+        statusMsg.textContent = "Downloaded. Pushing to Creator Repo...";
+        try {
+          await ghPutFile({
+            owner: hOwner,
+            repo: hRepo,
+            path: creatorPath,
+            branch: hBranch,
+            token: token,
+            content: codeArea.value,
+            message: `Save ${fname} via HTML Creator`
+          });
+          results.push("2. Creator Repo OK");
+        } catch (err) {
+          results.push("2. Creator Repo Err: " + err.message);
+        }
+      } else {
+        results.push("2. Creator Repo Skipped");
+      }
+
+      // 3. Push to Target Repo (auto-create if enabled and missing)
+      const tRepo = targetRepo.value.trim();
+      const tOwner = (targetOwner.value.trim() || hOwner);
+      const tPath = (targetPath.value.trim() || fname);
+      const tBranch = (targetBranch.value.trim() || "main");
+      const tMsg = (targetCommitMsg.value.trim() || "Update via HTML Creator");
+
+      if (tRepo) {
+        if (token && tOwner) {
+          statusMsg.textContent = "Checking/Pushing Target Repo...";
+          try {
+            if (autoCreateRepo.checked) {
+              const createdInfo = await ghEnsureRepoExists({
+                owner: tOwner,
+                repo: tRepo,
+                token: token,
+                isPrivate: privateRepo.checked
+              });
+              if (createdInfo.created) {
+                results.push("Repo Created (" + tRepo + ")");
+              }
+            }
+            await ghPutFile({
+              owner: tOwner,
+              repo: tRepo,
+              path: tPath,
+              branch: tBranch,
+              token: token,
+              content: codeArea.value,
+              message: tMsg
+            });
+            pagesLinkBox.value = buildPagesUrl(tOwner, tRepo, tPath);
+            results.push("3. Target Repo OK (" + tRepo + ")");
+          } catch (err) {
+            results.push("3. Target Repo Err: " + err.message);
+          }
+        } else {
+          results.push("3. Target Repo Err: Missing Token/Owner");
+        }
+      } else {
+        results.push("3. Target Repo Skipped");
+      }
+
+      statusMsg.textContent = results.join(" | ");
+    }
+
+    async function browseCreatorRepo() {
+      const owner = homeOwner.value.trim();
+      const repo = homeRepo.value.trim();
+      const folder = homeFolder.value.trim().replace(/^\/+|\/+$/g, "");
+      const branch = homeBranch.value.trim() || "main";
+      const token = ghToken.value.trim();
+
+      if (!owner || !repo) {
+        statusMsg.textContent = "Creator Owner, Repo എന്നിവ നൽകുക";
+        return;
+      }
+
+      const dirPart = folder ? `/${folder.split("/").map(encodeURIComponent).join("/")}` : "";
+      const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents${dirPart}?ref=${encodeURIComponent(branch)}`;
+
+      statusMsg.textContent = "Repo ഫയലുകൾ എടുക്കുന്നു...";
+      try {
+        const res = await fetch(url, { headers: ghHeaders(token) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || ("List failed: " + res.status));
+        }
+        if (!Array.isArray(data)) {
+          throw new Error("Folder അല്ലെങ്കിൽ ശൂന്യമായ പാത്ത്");
+        }
+
+        const files = data.filter(item => item.type === "file");
+        fileList.innerHTML = "";
+        browserTitle.textContent = `${owner}/${repo}${folder ? "/" + folder : ""} (${files.length} files)`;
+
+        if (files.length === 0) {
+          fileList.innerHTML = `<span style="font-size:12px;color:#8b949e;">ഫയലുകൾ ഒന്നും കണ്ടെത്തിയില്ല.</span>`;
+        } else {
+          files.forEach(f => {
+            const btn = document.createElement("button");
+            btn.className = "file-chip";
+            btn.textContent = f.name;
+            btn.onclick = () => loadFileFromRepo(owner, repo, f.path, f.name, branch, token);
+            fileList.appendChild(btn);
+          });
+        }
+        repoBrowser.style.display = "block";
+        statusMsg.textContent = `${files.length} ഫയലുകൾ ലഭിച്ചു`;
+      } catch (err) {
+        statusMsg.textContent = "Browse പിശക്: " + err.message;
+      }
+    }
+
+    async function loadFileFromRepo(owner, repo, filePath, fileName, branch, token) {
+      statusMsg.textContent = `${fileName} ലോഡ് ചെയ്യുന്നു...`;
+      try {
+        const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${filePath.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`;
+        const res = await fetch(url, { headers: ghHeaders(token) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.message || ("Load failed: " + res.status));
+        }
+
+        previousCode = codeArea.value;
+        codeArea.value = base64ToUtf8(data.content || "");
+        currentFileName.value = fileName;
+        savedFilesMap[fileName] = codeArea.value;
+        persistFilesMap();
+        saveDraft();
+        renderBackdrop();
+        updatePagesLinkPreview();
+        repoBrowser.style.display = "none";
+        statusMsg.textContent = `ലോഡ് ചെയ്തു: ${fileName}`;
+      } catch (err) {
+        statusMsg.textContent = "Load പിശക്: " + err.message;
+      }
+    }
+
+    function closeBrowser() {
+      repoBrowser.style.display = "none";
+    }
+
+    function syncScroll() {
+      backdrop.scrollTop = codeArea.scrollTop;
+      backdrop.scrollLeft = codeArea.scrollLeft;
+    }
+
+    function renderBackdrop(start = -1, len = 0) {
+      const text = norm(codeArea.value);
+      if (start >= 0 && len > 0) {
+        const before = esc(text.slice(0, start));
+        const match = esc(text.slice(start, start + len));
+        const after = esc(text.slice(start + len));
+        backdrop.innerHTML = before + '<mark class="red-mark">' + match + "</mark>" + after + "\n";
+      } else {
+        backdrop.innerHTML = esc(text) + "\n";
+      }
+      syncScroll();
+    }
+
+    function scrollToIdx(source, idx) {
+      const lines = source.slice(0, idx).split("\n").length - 1;
+      codeArea.scrollTop = Math.max(0, (lines - 2) * (13 * 1.45));
+      syncScroll();
+    }
+
+    function onCodeInput() {
+      clearTimeout(inputTimer);
+      inputTimer = setTimeout(() => {
+        saveDraft();
+        renderBackdrop();
+        statusMsg.textContent = "Draft saved";
+      }, 250);
+    }
+
+    function togglePreviewVisibility() {
+      workspace.classList.toggle("preview-hidden");
+      togglePrevBtn.textContent = workspace.classList.contains("preview-hidden")
+        ? "Show Preview"
+        : "Hide Preview";
+    }
+
+    function clearHighlight() {
+      renderBackdrop();
+      statusMsg.textContent = "Red highlight cleared";
+    }
+
+    function updatePreview() {
+      if (workspace.classList.contains("preview-hidden")) {
+        workspace.classList.remove("preview-hidden");
+        togglePrevBtn.textContent = "Hide Preview";
+      }
+      previewFrame.srcdoc = codeArea.value;
+      statusMsg.textContent = "Preview updated";
+    }
+
+    function findInCode() {
+      const target = norm(findBox.value);
+      const source = norm(codeArea.value);
+      if (!target.trim()) {
+        statusMsg.textContent = "Find ബോക്സിൽ കോഡ് നൽകുക";
+        return;
+      }
+      const idx = source.indexOf(target);
+      if (idx === -1) {
+        renderBackdrop();
+        statusMsg.textContent = "കണ്ടെത്താൻ കഴിഞ്ഞില്ല";
+        return;
+      }
+      codeArea.value = source;
+      saveDraft();
+      renderBackdrop(idx, target.length);
+      codeArea.focus();
+      codeArea.setSelectionRange(idx, idx + target.length);
+      scrollToIdx(source, idx);
+      statusMsg.textContent = "റെഡ് കളറിൽ ഹൈലൈറ്റ് ചെയ്തു";
+    }
+
+    function replaceFullBlock(all) {
+      const target = norm(findBox.value);
+      const replacement = norm(replaceBox.value);
+      const source = norm(codeArea.value);
+      if (!target.trim()) {
+        statusMsg.textContent = "Find ബോക്സിൽ കോഡ് നൽകുക";
+        return;
+      }
+      const idx = source.indexOf(target);
+      if (idx === -1) {
+        statusMsg.textContent = "പൊരുത്തം കണ്ടെത്താൻ കഴിഞ്ഞില്ല";
+        return;
+      }
+      previousCode = codeArea.value;
+      let updated = "";
+      let count = 0;
+      if (all) {
+        const parts = source.split(target);
+        count = parts.length - 1;
+        updated = parts.join(replacement);
+      } else {
+        count = 1;
+        updated = source.slice(0, idx) + replacement + source.slice(idx + target.length);
+      }
+      codeArea.value = updated;
+      saveDraft();
+      renderBackdrop();
+      statusMsg.textContent = count + " ഭാഗം റീപ്ലേസ് ചെയ്തു";
+    }
+
+    function addNewCode() {
+      const type = codeTypeSelect.value;
+      const snippet = norm(newCodeBox.value);
+      const source = norm(codeArea.value);
+      if (!snippet.trim()) {
+        statusMsg.textContent = "പുതിയ കോഡ് നൽകുക";
+        return;
+      }
+
+      previousCode = codeArea.value;
+      const closeStyle = "</" + "style>";
+      const closeHead = "</" + "head>";
+      const closeScript = "</" + "script>";
+      const closeBody = "</" + "body>";
+
+      let pos = -1;
+      let insertText = "";
+
+      if (type === "css") {
+        const idx = source.toLowerCase().lastIndexOf(closeStyle);
+        if (idx !== -1) {
+          pos = idx;
+          insertText = snippet + "\n  ";
+        } else {
+          const hIdx = source.toLowerCase().indexOf(closeHead);
+          const block = "<style>\n" + snippet + "\n</" + "style>\n";
+          pos = hIdx !== -1 ? hIdx : source.length;
+          insertText = hIdx !== -1 ? block : "\n" + block;
+        }
+      } else if (type === "js") {
+        const idx = source.toLowerCase().lastIndexOf(closeScript);
+        if (idx !== -1) {
+          pos = idx;
+          insertText = snippet + "\n  ";
+        } else {
+          const bIdx = source.toLowerCase().lastIndexOf(closeBody);
+          const block = "<script>\n" + snippet + "\n</" + "script>\n";
+          pos = bIdx !== -1 ? bIdx : source.length;
+          insertText = bIdx !== -1 ? block : "\n" + block;
+        }
+      } else {
+        const bIdx = source.toLowerCase().lastIndexOf(closeBody);
+        pos = bIdx !== -1 ? bIdx : source.length;
+        insertText = snippet + "\n";
+      }
+
+      const updated = source.slice(0, pos) + insertText + source.slice(pos);
+      const offset = insertText.indexOf(snippet);
+      const hStart = pos + (offset >= 0 ? offset : 0);
+
+      codeArea.value = updated;
+      saveDraft();
+      renderBackdrop(hStart, snippet.length);
+      scrollToIdx(updated, hStart);
+      statusMsg.textContent = type.toUpperCase() + " ചേർത്തു";
+    }
+
+    function undoChange() {
+      if (previousCode !== "") {
+        codeArea.value = previousCode;
+        previousCode = "";
+        saveDraft();
+        renderBackdrop();
+        statusMsg.textContent = "Undo ചെയ്തു";
+      } else {
+        statusMsg.textContent = "Undo ചെയ്യാൻ ഒന്നുമില്ല";
+      }
+    }
+
+    loadConfig();
+    loadFilesMap();
+    loadDraft();
+    renderBackdrop();
+    updatePagesLinkPreview();
+  </script>
+</body>
+</html>
