@@ -284,6 +284,7 @@ function mrk(){
       return v.map(x=>`<td>${x}</td>`).join('')+`<td><b>${tot}</b></td><td>${any?gradeOf(tot):''}</td>`;
     })();
     const subCells=subs.map(sub=>{
+      if(sub===HIFZ_NAME){const m=getM(sid,sub,'ann'),has=m!=='';if(has){grand+=Number(m)||0;maxTot+=100;}return`<td>${m}</td><td>${has?gradeOf(Number(m)||0):''}</td>`}
       const rA=getM(sid,sub,'ann'), rS=getM(sid,sub,'ass'), rH=getM(sid,sub,'half');
       const hasAny=rA!==''||rS!==''||rH!=='';
       const wt=rH!==''?+(Number(rH)/HALF_MAX*10).toFixed(1):0;
@@ -305,7 +306,7 @@ function mrk(){
       <td>${esc(rem)}</td>
     </tr>`;
   }).join('');
-  const pracCols=hasPrac?PRAC.length+2:0, subCols=subs.length*5+pracCols;
+  const pracCols=hasPrac?PRAC.length+2:0, subCols=subs.reduce((a,x)=>a+sw(x),0)+pracCols;
   const cw=(64/Math.max(subCols,1)).toFixed(2);
   const tbl=`<style>
   .mrk-wrap{font-family:inherit;color:#000;background:#fff}
@@ -343,14 +344,14 @@ function mrk(){
           <th rowspan="2">ക്രമം</th>
           <th rowspan="2">നമ്പർ</th>
           <th rowspan="2">പേര്</th>
-          ${hasPrac?`<th colspan="${pracCols}">${PRAC_NAME}</th>`:''}${subs.map(sub=>`<th colspan="5">${esc(sub)}</th>`).join('')}
+          ${hasPrac?`<th colspan="${pracCols}">${PRAC_NAME}</th>`:''}${subs.map(sub=>`<th colspan="${sw(sub)}">${esc(sub)}</th>`).join('')}
           <th rowspan="2">ആകെ</th>
           <th rowspan="2">ഗ്രേഡ്</th>
           <th rowspan="2">പ്ര.ദിനം</th>
           <th rowspan="2">റിമാർക്സ്</th>
         </tr>
         <tr>
-          ${hasPrac?PRAC.map(p=>`<th>${p[0]}<br>${p[1]}</th>`).join('')+'<th>ടോട്ടൽ<br>100</th><th>ഗ്രേഡ്</th>':''}${subs.map(()=>'<th>വാർഷികം<br>80</th><th>അസൈൻ.<br>10</th><th>വെയിറ്റേജ്<br>10</th><th>ടോട്ടൽ<br>100</th><th>ഗ്രേഡ്</th>').join('')}
+          ${hasPrac?PRAC.map(p=>`<th>${p[0]}<br>${p[1]}</th>`).join('')+'<th>ടോട്ടൽ<br>100</th><th>ഗ്രേഡ്</th>':''}${subs.map(sub=>sub===HIFZ_NAME?'<th>മാർക്ക്<br>100</th><th>ഗ്രേഡ്</th>':'<th>വാർഷികം<br>80</th><th>അസൈൻ.<br>10</th><th>വെയിറ്റേജ്<br>10</th><th>ടോട്ടൽ<br>100</th><th>ഗ്രേഡ്</th>').join('')}
         </tr>
       </thead>
       <tbody>${rows||'<tr><td colspan="'+(7+subCols)+'">വിവരങ്ങൾ ലഭ്യമല്ല</td></tr>'}</tbody>
@@ -370,6 +371,8 @@ const SUBJECTS=['ഖുർആൻ ഹിഫ്ള്','ഫിഖ്ഹ്','ദ�
 const PRAC=[['ഭാഗം 1',20],['ഭാഗം 2',20],['ഭാഗം 3',20],['ഭാഗം 4',15],['ഭാഗം 5',15],['ഭാഗം 6',10]];
 const HALF_MAX=100;
 const DEF_SUBS=SUBJECTS.slice(0,5).concat(PRAC_NAME);
+const HIFZ_NAME='ഖുർആൻ ഹിഫ്ള്';
+const sw=n=>n===HIFZ_NAME?2:5;
 const COURSES=['ഫൈനൽ','സെക്കൻഡറി','പ്രിലിമിനറി','ഹിസ്ബ്','ട്രെയിനിങ്','ITTC','ഹത്തുനസ്ഹ്','സമഗ്ര ട്രെയിനിങ്','ഇൻ സർവീസ്','പ്രത്യേക ബഹുമതി'];
 function svc(t){if(!t.joined)return'';const a=new Date(t.joined),b=t.stop?new Date(t.stop):new Date();let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;m=Math.max(m,0);return Math.floor(m/12)+' വർഷം '+(m%12)+' മാസം'}
 function mreg(){const t=window._et?db.teachers.find(x=>x.id==window._et):{},v=k=>t[k]||'';
