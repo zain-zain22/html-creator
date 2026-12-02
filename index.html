@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HTML Creator — Auto Pages Link &amp; Dual Push</title>
+  <title>HTML Creator — Target History &amp; Dual Push</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -82,7 +82,7 @@
       background: #0f141a;
       border-bottom: 1px solid #30363d;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 8px;
     }
     .gh-box {
@@ -107,9 +107,20 @@
     .gh-row:last-child {
       margin-bottom: 0;
     }
+    .combo-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .combo-sel {
+      max-width: 95px;
+      padding: 6px 5px;
+      background: #1b1f24;
+      color: #a5d6ff;
+    }
     .inp.xs { width: 105px; }
-    .inp.sm { width: 135px; }
-    .inp.md { width: 165px; }
+    .inp.sm { width: 130px; }
+    .inp.md { width: 155px; }
     .inp.tok { width: 175px; }
     .inp.url { flex: 1; min-width: 210px; color: #a5d6ff; }
     .chk-label {
@@ -318,13 +329,31 @@
       </div>
     </div>
 
-    <!-- B. Any Other Target Repo + Auto Pages Link -->
+    <!-- B. Any Other Target Repo + Select/New History -->
     <div class="gh-box">
-      <div class="gh-title">B. Target Repo &amp; Pages Link</div>
+      <div class="gh-title">B. Target Repo &amp; Pages Link (സെലക്ട് ചെയ്യാം അല്ലെങ്കിൽ പുതിയത് നൽകാം)</div>
       <div class="gh-row">
-        <input type="text" id="targetOwner" class="inp xs" placeholder="Owner (Default=Home)" oninput="updatePagesLinkPreview()" />
-        <input type="text" id="targetRepo" class="inp sm" placeholder="Target Repo Name" oninput="updatePagesLinkPreview()" />
-        <input type="text" id="targetPath" class="inp md" placeholder="Path (e.g. index.html)" oninput="updatePagesLinkPreview()" />
+        <div class="combo-group">
+          <input type="text" id="targetOwner" class="inp xs" placeholder="New/Owner" oninput="updatePagesLinkPreview()" onblur="recordTargetHistory()" />
+          <select id="targetOwnerSel" class="combo-sel" title="Saved Target Owners" onchange="applyHistorySelect('targetOwner', this.value)">
+            <option value="">Owner</option>
+          </select>
+        </div>
+
+        <div class="combo-group">
+          <input type="text" id="targetRepo" class="inp sm" placeholder="New/Target Repo" oninput="updatePagesLinkPreview()" onblur="recordTargetHistory()" />
+          <select id="targetRepoSel" class="combo-sel" title="Saved Target Repos" onchange="applyHistorySelect('targetRepo', this.value)">
+            <option value="">Repo</option>
+          </select>
+        </div>
+
+        <div class="combo-group">
+          <input type="text" id="targetPath" class="inp md" placeholder="New/Path (e.g. index.html)" oninput="updatePagesLinkPreview()" onblur="recordTargetHistory()" />
+          <select id="targetPathSel" class="combo-sel" title="Saved Target Paths" onchange="applyHistorySelect('targetPath', this.value)">
+            <option value="">Path</option>
+          </select>
+        </div>
+
         <input type="text" id="targetBranch" class="inp xs" placeholder="Branch" value="main" />
       </div>
       <div class="gh-row">
@@ -398,9 +427,10 @@
   </div>
 
   <script>
-    const DRAFT_KEY = "html_creator_draft_v5";
-    const FILES_MAP_KEY = "html_creator_files_v5";
-    const CONFIG_KEY = "html_creator_gh_config_v5";
+    const DRAFT_KEY = "html_creator_draft_v6";
+    const FILES_MAP_KEY = "html_creator_files_v6";
+    const CONFIG_KEY = "html_creator_gh_config_v6";
+    const TARGET_HIST_KEY = "html_creator_target_history_v6";
 
     const BLANK_TEMPLATE = `<!DOCTYPE html>
 <html lang="ml">
@@ -440,6 +470,9 @@
     const targetOwner = document.getElementById("targetOwner");
     const targetRepo = document.getElementById("targetRepo");
     const targetPath = document.getElementById("targetPath");
+    const targetOwnerSel = document.getElementById("targetOwnerSel");
+    const targetRepoSel = document.getElementById("targetRepoSel");
+    const targetPathSel = document.getElementById("targetPathSel");
     const targetBranch = document.getElementById("targetBranch");
     const targetCommitMsg = document.getElementById("targetCommitMsg");
     const autoCreateRepo = document.getElementById("autoCreateRepo");
@@ -453,6 +486,11 @@
     let previousCode = "";
     let inputTimer = null;
     let savedFilesMap = {};
+    let targetHistory = {
+      owners: [],
+      repos: [],
+      paths: []
+    };
 
     function norm(s) {
       return s.replace(/\r\n/g, "\n");
@@ -489,6 +527,79 @@
       if (!n) n = "new-page.html";
       if (!n.includes(".")) n += ".html";
       return n;
+    }
+
+    function loadTargetHistory() {
+      try {
+        const raw = localStorage.getItem(TARGET_HIST_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            targetHistory.owners = Array.isArray(parsed.owners) ? parsed.owners : [];
+            targetHistory.repos = Array.isArray(parsed.repos) ? parsed.repos : [];
+            targetHistory.paths = Array.isArray(parsed.paths) ? parsed.paths : [];
+          }
+        }
+      } catch (e) {}
+      renderTargetHistorySelects();
+    }
+
+    function saveTargetHistory() {
+      try {
+        localStorage.setItem(TARGET_HIST_KEY, JSON.stringify(targetHistory));
+      } catch (e) {}
+      renderTargetHistorySelects();
+    }
+
+    function addUniqueToList(list, val) {
+      const clean = (val || "").trim();
+      if (!clean) return;
+      const idx = list.findIndex(item => item.toLowerCase() === clean.toLowerCase());
+      if (idx !== -1) list.splice(idx, 1);
+      list.unshift(clean);
+      if (list.length > 25) list.length = 25;
+    }
+
+    function recordTargetHistory() {
+      const o = targetOwner.value.trim();
+      const r = targetRepo.value.trim();
+      const p = targetPath.value.trim();
+      let changed = false;
+      if (o) { addUniqueToList(targetHistory.owners, o); changed = true; }
+      if (r) { addUniqueToList(targetHistory.repos, r); changed = true; }
+      if (p) { addUniqueToList(targetHistory.paths, p); changed = true; }
+      if (changed) saveTargetHistory();
+    }
+
+    function fillSelect(selEl, label, list, currentVal) {
+      selEl.innerHTML = `<option value="">${label}</option>`;
+      list.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item;
+        opt.textContent = item;
+        if (currentVal && currentVal.toLowerCase() === item.toLowerCase()) {
+          opt.selected = true;
+        }
+        selEl.appendChild(opt);
+      });
+    }
+
+    function renderTargetHistorySelects() {
+      fillSelect(targetOwnerSel, "Owner", targetHistory.owners, targetOwner.value.trim());
+      fillSelect(targetRepoSel, "Repo", targetHistory.repos, targetRepo.value.trim());
+      fillSelect(targetPathSel, "Path", targetHistory.paths, targetPath.value.trim());
+    }
+
+    function applyHistorySelect(fieldType, chosenVal) {
+      if (!chosenVal) return;
+      if (fieldType === "targetOwner") {
+        targetOwner.value = chosenVal;
+      } else if (fieldType === "targetRepo") {
+        targetRepo.value = chosenVal;
+      } else if (fieldType === "targetPath") {
+        targetPath.value = chosenVal;
+      }
+      updatePagesLinkPreview();
     }
 
     function buildPagesUrl(owner, repo, filePath) {
@@ -774,6 +885,7 @@
       currentFileName.value = fname;
       saveDraft();
       refreshMyFilesDropdown();
+      recordTargetHistory();
       updatePagesLinkPreview();
 
       const results = [];
@@ -1113,6 +1225,7 @@
     }
 
     loadConfig();
+    loadTargetHistory();
     loadFilesMap();
     loadDraft();
     renderBackdrop();
