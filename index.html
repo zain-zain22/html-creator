@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HTML Creator — Target History &amp; Dual Push</title>
+  <title>HTML Creator — Auto-Find, Clear Replace &amp; Undo/Redo</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -306,7 +306,8 @@
     <button onclick="browseCreatorRepo()">Browse Repo</button>
     <button class="btn-primary" onclick="updatePreview()">Run Preview</button>
     <button onclick="togglePreviewVisibility()" id="togglePrevBtn">Hide Preview</button>
-    <button onclick="undoChange()">Undo</button>
+    <button onclick="undoChange()" id="undoBtn">Undo</button>
+    <button onclick="redoChange()" id="redoBtn">Redo</button>
     <button onclick="clearHighlight()">Clear Red</button>
     <button class="btn-gh" onclick="downloadAndPushAll()">Download &amp; Push All</button>
     <span id="statusMsg">Ready</span>
@@ -324,7 +325,7 @@
         <input type="text" id="homeBranch" class="inp xs" placeholder="Branch" value="main" oninput="saveConfig()" />
       </div>
       <div class="gh-row">
-        <input type="password" id="ghToken" class="inp tok" placeholder="GitHub Token (നൽകിയാൽ സേവ് ആകും)" oninput="saveConfig()" />
+        <input type="password" id="ghToken" class="inp tok" placeholder="GitHub Token (നൽകിയാൽ സേവ് ആകും)" oninput="saveConfig()" onchange="saveConfig()" />
         <button onclick="browseCreatorRepo()">List Files</button>
       </div>
     </div>
@@ -388,14 +389,14 @@
   <div class="panels">
     <div class="card">
       <div class="card-head">
-        <span>1. Find &amp; Replace (പഴയ കോഡ് മാറ്റാൻ)</span>
+        <span>1. Find &amp; Replace (ടൈപ്പ് ചെയ്യുമ്പോൾ Auto-Find)</span>
       </div>
       <div class="split-inputs">
-        <textarea id="findBox" class="box" placeholder="Find (പഴയ കോഡ്)..."></textarea>
+        <textarea id="findBox" class="box" placeholder="Find (ടൈപ്പ് ചെയ്യുമ്പോൾ താനേ തിരയും)..." oninput="autoFindInCode()"></textarea>
         <textarea id="replaceBox" class="box" placeholder="Replace (പുതിയ കോഡ്)..."></textarea>
       </div>
       <div class="actions">
-        <button class="btn-red" onclick="findInCode()">Find (Red)</button>
+        <button class="btn-red" onclick="findInCode(true)">Find (Red)</button>
         <button onclick="replaceFullBlock(false)">Replace</button>
         <button onclick="replaceFullBlock(true)">Replace All</button>
       </div>
@@ -450,6 +451,8 @@
 
     const workspace = document.getElementById("workspace");
     const togglePrevBtn = document.getElementById("togglePrevBtn");
+    const undoBtn = document.getElementById("undoBtn");
+    const redoBtn = document.getElementById("redoBtn");
     const myFilesSelect = document.getElementById("myFilesSelect");
     const currentFileName = document.getElementById("currentFileName");
     const codeArea = document.getElementById("codeArea");
@@ -483,14 +486,35 @@
     const browserTitle = document.getElementById("browserTitle");
     const fileList = document.getElementById("fileList");
 
-    let previousCode = "";
     let inputTimer = null;
+    let findTimer = null;
     let savedFilesMap = {};
     let targetHistory = {
       owners: [],
       repos: [],
       paths: []
     };
+
+    let undoStack = [];
+    let redoStack = [];
+    let lastSnapshotCode = "";
+    let snapshotTimer = null;
+
+    function updateHistoryButtons() {
+      undoBtn.textContent = undoStack.length ? `Undo (${undoStack.length})` : "Undo";
+      redoBtn.textContent = redoStack.length ? `Redo (${redoStack.length})` : "Redo";
+    }
+
+    function pushUndoState(beforeCode) {
+      if (typeof beforeCode !== "string") return;
+      if (undoStack.length === 0 || undoStack[undoStack.length - 1] !== beforeCode) {
+        undoStack.push(beforeCode);
+        if (undoStack.length > 40) undoStack.shift();
+        redoStack = [];
+        lastSnapshotCode = codeArea.value;
+        updateHistoryButtons();
+      }
+    }
 
     function norm(s) {
       return s.replace(/\r\n/g, "\n");
@@ -695,9 +719,10 @@
 
     function selectSavedFile(fname) {
       if (!fname || !savedFilesMap.hasOwnProperty(fname)) return;
-      previousCode = codeArea.value;
+      pushUndoState(codeArea.value);
       currentFileName.value = fname;
       codeArea.value = savedFilesMap[fname];
+      lastSnapshotCode = codeArea.value;
       saveDraft();
       renderBackdrop();
       updatePagesLinkPreview();
@@ -709,10 +734,11 @@
       const entered = window.prompt("പുതിയ ഫയലിന്റെ പേര് നൽകുക (ഉദാ: about.html):", suggested);
       if (entered === null) return;
 
+      pushUndoState(codeArea.value);
       const fname = sanitizeFileName(entered || suggested);
-      previousCode = codeArea.value;
       currentFileName.value = fname;
       codeArea.value = BLANK_TEMPLATE;
+      lastSnapshotCode = codeArea.value;
       savedFilesMap[fname] = codeArea.value;
       persistFilesMap();
       saveDraft();
@@ -731,7 +757,9 @@
           ghToken: ghToken.value
         };
         localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
-      } catch (e) {}
+      } catch (e) {
+        statusMsg.textContent = "Storage save error: " + e.message;
+      }
     }
 
     function loadConfig() {
@@ -767,6 +795,7 @@
           if (d.fileName) currentFileName.value = d.fileName;
           if (typeof d.code === "string") {
             codeArea.value = d.code;
+            lastSnapshotCode = codeArea.value;
             const fname = sanitizeFileName(currentFileName.value);
             if (!savedFilesMap[fname]) {
               savedFilesMap[fname] = codeArea.value;
@@ -774,15 +803,18 @@
             } else {
               refreshMyFilesDropdown();
             }
+            updateHistoryButtons();
             statusMsg.textContent = "Draft restored";
             return;
           }
         }
       } catch (e) {}
       codeArea.value = BLANK_TEMPLATE;
+      lastSnapshotCode = codeArea.value;
       const fname = sanitizeFileName(currentFileName.value);
       savedFilesMap[fname] = codeArea.value;
       persistFilesMap();
+      updateHistoryButtons();
       statusMsg.textContent = "Ready";
     }
 
@@ -1030,8 +1062,9 @@
           throw new Error(data.message || ("Load failed: " + res.status));
         }
 
-        previousCode = codeArea.value;
+        pushUndoState(codeArea.value);
         codeArea.value = base64ToUtf8(data.content || "");
+        lastSnapshotCode = codeArea.value;
         currentFileName.value = fileName;
         savedFilesMap[fileName] = codeArea.value;
         persistFilesMap();
@@ -1074,6 +1107,13 @@
     }
 
     function onCodeInput() {
+      clearTimeout(snapshotTimer);
+      snapshotTimer = setTimeout(() => {
+        if (lastSnapshotCode !== codeArea.value) {
+          pushUndoState(lastSnapshotCode);
+        }
+      }, 650);
+
       clearTimeout(inputTimer);
       inputTimer = setTimeout(() => {
         saveDraft();
@@ -1103,26 +1143,40 @@
       statusMsg.textContent = "Preview updated";
     }
 
-    function findInCode() {
+    function autoFindInCode() {
+      clearTimeout(findTimer);
+      findTimer = setTimeout(() => {
+        findInCode(false);
+      }, 120);
+    }
+
+    function findInCode(focusEditor = true) {
       const target = norm(findBox.value);
       const source = norm(codeArea.value);
       if (!target.trim()) {
-        statusMsg.textContent = "Find ബോക്സിൽ കോഡ് നൽകുക";
-        return;
+        renderBackdrop();
+        if (focusEditor) statusMsg.textContent = "Find ബോക്സിൽ കോഡ് നൽകുക";
+        return -1;
       }
       const idx = source.indexOf(target);
       if (idx === -1) {
         renderBackdrop();
         statusMsg.textContent = "കണ്ടെത്താൻ കഴിഞ്ഞില്ല";
-        return;
+        return -1;
       }
-      codeArea.value = source;
-      saveDraft();
+      if (codeArea.value !== source) {
+        codeArea.value = source;
+        lastSnapshotCode = codeArea.value;
+        saveDraft();
+      }
       renderBackdrop(idx, target.length);
-      codeArea.focus();
-      codeArea.setSelectionRange(idx, idx + target.length);
       scrollToIdx(source, idx);
+      if (focusEditor) {
+        codeArea.focus();
+        codeArea.setSelectionRange(idx, idx + target.length);
+      }
       statusMsg.textContent = "റെഡ് കളറിൽ ഹൈലൈറ്റ് ചെയ്തു";
+      return idx;
     }
 
     function replaceFullBlock(all) {
@@ -1135,10 +1189,12 @@
       }
       const idx = source.indexOf(target);
       if (idx === -1) {
+        renderBackdrop();
         statusMsg.textContent = "പൊരുത്തം കണ്ടെത്താൻ കഴിഞ്ഞില്ല";
         return;
       }
-      previousCode = codeArea.value;
+
+      pushUndoState(codeArea.value);
       let updated = "";
       let count = 0;
       if (all) {
@@ -1150,9 +1206,14 @@
         updated = source.slice(0, idx) + replacement + source.slice(idx + target.length);
       }
       codeArea.value = updated;
+      lastSnapshotCode = updated;
       saveDraft();
+
+      // Clear both boxes and remove red highlight after replace
+      findBox.value = "";
+      replaceBox.value = "";
       renderBackdrop();
-      statusMsg.textContent = count + " ഭാഗം റീപ്ലേസ് ചെയ്തു";
+      statusMsg.textContent = count + " ഭാഗം റീപ്ലേസ് ചെയ്തു (Boxes cleared)";
     }
 
     function addNewCode() {
@@ -1164,7 +1225,7 @@
         return;
       }
 
-      previousCode = codeArea.value;
+      pushUndoState(codeArea.value);
       const closeStyle = "</" + "style>";
       const closeHead = "</" + "head>";
       const closeScript = "</" + "script>";
@@ -1206,6 +1267,7 @@
       const hStart = pos + (offset >= 0 ? offset : 0);
 
       codeArea.value = updated;
+      lastSnapshotCode = updated;
       saveDraft();
       renderBackdrop(hStart, snippet.length);
       scrollToIdx(updated, hStart);
@@ -1213,14 +1275,37 @@
     }
 
     function undoChange() {
-      if (previousCode !== "") {
-        codeArea.value = previousCode;
-        previousCode = "";
+      if (lastSnapshotCode !== codeArea.value) {
+        pushUndoState(lastSnapshotCode);
+      }
+      if (undoStack.length > 0) {
+        const prev = undoStack.pop();
+        redoStack.push(codeArea.value);
+        codeArea.value = prev;
+        lastSnapshotCode = prev;
         saveDraft();
         renderBackdrop();
+        updateHistoryButtons();
         statusMsg.textContent = "Undo ചെയ്തു";
       } else {
+        updateHistoryButtons();
         statusMsg.textContent = "Undo ചെയ്യാൻ ഒന്നുമില്ല";
+      }
+    }
+
+    function redoChange() {
+      if (redoStack.length > 0) {
+        const next = redoStack.pop();
+        undoStack.push(codeArea.value);
+        codeArea.value = next;
+        lastSnapshotCode = next;
+        saveDraft();
+        renderBackdrop();
+        updateHistoryButtons();
+        statusMsg.textContent = "Redo ചെയ്തു";
+      } else {
+        updateHistoryButtons();
+        statusMsg.textContent = "Redo ചെയ്യാൻ ഒന്നുമില്ല";
       }
     }
 
