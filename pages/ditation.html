@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>വാക്ക് ടെസ്റ്റ്</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0f172a;font-family:'Segoe UI',system-ui,sans-serif;color:#1f2937}
+body{padding-top:48px}
+#tabBar{position:fixed;top:0;left:0;right:0;height:48px;background:#0f172a;display:flex;gap:6px;padding:6px;z-index:100}
+.tab-btn{flex:1;border:none;border-radius:8px;background:#334155;color:#e2e8f0;font-weight:bold;font-size:14px;cursor:pointer}
+.tab-btn.active{background:#2ecc71;color:#fff}
+.view{display:none;min-height:calc(100vh - 48px);padding:12px;text-align:center}
+.view.on{display:block}
+button{font-family:inherit;cursor:pointer}
+.btn{background:#0284c7;color:#fff;border:none;padding:11px 18px;border-radius:8px;font-weight:bold;font-size:15px}
+.btn.green{background:#2ecc71}.btn.red{background:#ef4444}.btn.gray{background:#64748b}.btn.orange{background:#e67e22}
+.btn.sm{padding:6px 10px;font-size:13px}
+input[type=text],input[type=number],textarea,select{padding:9px;border-radius:6px;border:1px solid #94a3b8;font-size:15px;font-family:inherit}
+/* practice */
+#vPractice{background:#eef2f3}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 4px 15px rgba(0,0,0,.1);max-width:900px;margin:0 auto}
+.setup{max-width:380px;margin:40px auto}
+.setup label{display:block;text-align:left;margin:10px 0 4px;color:#475569}
+.setup input{width:100%}
+.setup .btn{width:100%;margin-top:14px}
+.pbar{height:8px;background:#ddd;border-radius:4px;overflow:hidden;margin:6px 0}
+.pbar div{height:100%;background:#e74c3c;width:100%}
+.boxes{display:flex;gap:14px;margin:10px 0}
+.box{flex:1;height:200px;border:2px solid #cbd5e1;border-radius:8px;position:relative;overflow:hidden;background:#fff;
+background-image:linear-gradient(#e74c3c 1px,transparent 1px),linear-gradient(#3498db 1px,transparent 1px),linear-gradient(#3498db 1px,transparent 1px),linear-gradient(#e74c3c 1px,transparent 1px);
+background-size:100% 200px;background-position:0 50px,0 88px,0 126px,0 164px;background-repeat:no-repeat}
+.arb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:rtl;white-space:nowrap;color:#2c3e50;font-family:'Arabic Typesetting','Traditional Arabic','Amiri',serif}
+.tick{position:absolute;top:8px;right:10px;font-size:42px;color:#2ecc71;display:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px;font-size:13px;color:#475569}
+/* dictation */
+#vDict{background:#111827;color:#f3f4f6}
+.dcard{max-width:760px;margin:20px auto;background:#1f2937;border:1px solid #374151;border-radius:16px;padding:30px 16px}
+.dcard input{background:#374151;color:#fff;border-color:#4b5563}
+.badge{display:inline-block;background:#374151;color:#38bdf8;padding:5px 14px;border-radius:20px;font-weight:bold;margin-bottom:16px}
+.timer{position:relative;width:180px;height:180px;margin:0 auto 20px}
+.timer svg{transform:rotate(-90deg);width:180px;height:180px}
+.timer circle{stroke-width:10;fill:transparent}
+#dProg{stroke:#ef4444;stroke-dasharray:502;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+#dNum{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:55px;font-weight:bold;color:#ef4444}
+#dAns{font-size:90px;font-weight:bold;color:#10b981;direction:rtl;font-family:'Amiri','Traditional Arabic',serif;border-top:3px dashed #4b5563;margin-top:20px;padding-top:20px}
+/* admin */
+#vAdmin{background:#f1f5f9}
+.sec{background:#fff;border-radius:12px;padding:14px;margin:0 auto 12px;max-width:760px;text-align:left;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.sec h3{margin:0 0 10px;color:#0f172a}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row input[type=text]{flex:1;min-width:140px;font-size:20px}
+textarea{width:100%;height:120px;font-size:18px}
+.wi{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e2e8f0;padding:8px 0}
+.wi .t{flex:1;min-width:90px;font-size:24px;direction:rtl;text-align:right;font-family:'Amiri','Traditional Arabic',serif}
+.wi .n{color:#94a3b8;width:28px;font-size:12px}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:#dcfce7;color:#166534}.tag.no{background:#fee2e2;color:#991b1b}
+.rec{background:#dc2626!important;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.6}}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#334155;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:999}
+.hide{display:none!important}
+.gh input{width:100%;margin:4px 0 8px;font-size:15px}.gh label{font-size:13px;color:#475569}
+#ansScreen{position:fixed;inset:0;background:rgba(15,23,42,.97);z-index:500;overflow:auto;padding:60px 12px 24px;text-align:center}
+.ai{display:inline-block;margin:6px;padding:8px 20px;background:#1f2937;border-radius:10px;font-size:48px;direction:rtl;font-family:Amiri,'Traditional Arabic',serif;color:#10b981}
+.ai small{display:block;font-size:12px;color:#94a3b8;direction:ltr}
+</style>
+</head>
+<body>
+<div id="tabBar">
+  <button class="tab-btn active" data-t="vPractice">🎯 പ്രാക്ടീസ്</button>
+  <button class="tab-btn" data-t="vDict">✍️ കേട്ടെഴുത്ത്</button>
+  <button class="tab-btn" data-t="vAdmin">⚙️ അഡ്മിൻ</button>
+</div>
+
+<!-- പ്രാക്ടീസ് -->
+<div class="view on" id="vPractice">
+  <div class="card setup" id="pSetup">
+    <h2 style="margin:0">🎯 പ്രാക്ടീസ്</h2>
+    <p style="color:#64748b;font-size:14px">രണ്ട് വാക്കുകളിൽ നിന്ന് കേട്ട വാക്ക് കണ്ടെത്തുക</p>
+    <label>🔢 എത്ര വാക്കുകൾ? (ഏറ്റവും പുതിയവ)</label>
+    <input type="number" id="pCount" min="1" max="500" value="25">
+    <label style="display:flex;gap:8px;align-items:center;margin:12px 0 0;color:#334155"><input type="checkbox" class="hardCb" style="width:20px;height:20px" onchange="setHard(this.checked)"> 🔒 കഠിനം: ഉത്തരം അവസാനം മാത്രം കാണിക്കുക</label>
+    <label style="margin-top:12px">📑 ക്രമം</label><select class="ordSel" style="width:100%" onchange="setOrd(this.value)"><option value="new">ഏറ്റവും പുതിയവ ആദ്യം</option><option value="old">ആദ്യം ചേർത്തവ ആദ്യം</option></select>
+    <div class="startBox hide"><label>ഇത്രാമത്തെ വാക്ക് മുതൽ</label><input type="number" class="startNum" min="1" value="1" oninput="setStart(this.value)"></div>
+    <button class="btn green" onclick="startPractice()">🚀 ആരംഭിക്കുക</button>
+  </div>
+  <div class="card hide" id="pGame">
+    <div style="display:flex;justify-content:space-between;color:#64748b;font-size:14px"><span id="pIdx"></span><b style="color:#2c3e50;font-size:18px">ശ്രദ്ധിച്ചു കേൾക്കുക! 🎧</b><span></span></div>
+    <div class="pbar"><div id="pBar"></div></div>
+    <div class="boxes">
+      <div class="box"><div class="arb" id="pL"></div><div class="tick" id="tL">✔</div></div>
+      <div class="box"><div class="arb" id="pR"></div><div class="tick" id="tR">✔</div></div>
+    </div>
+    <div class="tools">
+      <select id="pFont" onchange="applyFont()">
+        <option>Arabic Typesetting</option><option>Traditional Arabic</option><option>Amiri</option><option>Lateef</option><option>Scheherazade New</option><option>Simplified Arabic</option>
+      </select>
+      വലിപ്പം <input type="range" id="pSize" min="30" max="160" value="75" oninput="applyFont()">
+      <button class="btn orange sm" id="pPause" onclick="pPauseToggle()">⏸ Pause</button>
+      <button class="btn red sm" onclick="finishPractice()">⏹ നിർത്തുക</button>
+    </div>
+  </div>
+  <div class="card hide" id="pEnd" style="max-width:480px;margin-top:80px">
+    <h2 style="color:#2ecc71">🎉 കഴിഞ്ഞു!</h2>
+    <button class="btn green" onclick="goTab('vDict')">✍️ കേട്ടെഴുത്ത് ചെയ്യുക</button>
+    <button class="btn" onclick="resetPractice()">🔁 വീണ്ടും</button>
+  </div>
+</div>
+
+<!-- കേട്ടെഴുത്ത് -->
+<div class="view" id="vDict">
+  <h1 style="color:#38bdf8;margin:6px 0">🎤 കേട്ടെഴുത്ത്</h1>
+  <div class="dcard" id="dSetup">
+    <p style="color:#9ca3af">ഏറ്റവും പുതിയ വാക്കുകൾ ആദ്യം, ഓരോ വാക്കിനും 60 സെക്കൻഡ്.</p>
+    <label style="color:#9ca3af">🔢 എത്ര വാക്കുകൾ?</label><br>
+    <input type="number" id="dCount" min="1" max="500" value="25" style="width:120px;text-align:center;margin:8px 0 10px"><br>
+    <label style="display:inline-flex;gap:8px;align-items:center;margin-bottom:14px;color:#9ca3af"><input type="checkbox" class="hardCb" style="width:20px;height:20px" onchange="setHard(this.checked)"> 🔒 കഠിനം: ഉത്തരം അവസാനം മാത്രം കാണിക്കുക</label><br>
+    <label style="color:#9ca3af">📑 ക്രമം</label><br><select class="ordSel" style="width:260px;background:#374151;color:#fff;margin:6px 0 10px" onchange="setOrd(this.value)"><option value="new">ഏറ്റവും പുതിയവ ആദ്യം</option><option value="old">ആദ്യം ചേർത്തവ ആദ്യം</option></select><br>
+    <div class="startBox hide" style="margin-bottom:12px"><label style="color:#9ca3af">ഇത്രാമത്തെ വാക്ക് മുതൽ</label><br><input type="number" class="startNum" min="1" value="1" oninput="setStart(this.value)" style="width:120px;text-align:center;margin-top:6px"></div>
+    <button class="btn" style="width:100%;max-width:300px" onclick="startDict()">🚀 തുടങ്ങുക</button>
+  </div>
+  <div class="dcard hide" id="dExam">
+    <div class="badge" id="dTitle"></div>
+    <div style="font-size:22px;margin-bottom:20px" id="dStatus">✍️ ശ്രദ്ധിച്ചു കേട്ട് ബുക്കിലേക്ക് എഴുതുക...</div>
+    <div class="timer" id="dTimerBox">
+      <svg><circle cx="90" cy="90" r="80" stroke="#374151"></circle><circle id="dProg" cx="90" cy="90" r="80"></circle></svg>
+      <div id="dNum">60</div>
+    </div>
+    <div id="dAns" class="hide"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:20px;flex-wrap:wrap">
+      <button class="btn gray" onclick="dReplay()">🔊 വീണ്ടും കേൾക്കുക</button>
+      <button class="btn orange" id="dPause" onclick="dPauseToggle()">⏸ Pause</button>
+      <button class="btn red" onclick="finishDict()">🛑 നിർത്തുക</button>
+    </div>
+  </div>
+</div>
+
+<!-- അഡ്മിൻ -->
+<div class="view" id="vAdmin">
+  <div class="sec gh">
+    <h3>☁️ GitHub</h3>
+    <label>യൂസർ നെയിം</label><input type="text" id="ghUser" dir="ltr">
+    <label>റെപ്പോ പേര്</label><input type="text" id="ghRepo" dir="ltr" placeholder="wordtest">
+    <label>ആക്സസ് ടോക്കൺ</label><input type="password" id="ghToken" dir="ltr" placeholder="github_pat_...">
+    <div class="row"><button class="btn sm green" onclick="ghSave()">💾 സേവ്</button><button class="btn sm" onclick="ghPush()">⬆️ GitHub-ലേക്ക് പബ്ലിഷ്</button><button class="btn sm orange" onclick="ghPull()">⬇️ GitHub-ൽ നിന്ന് എടുക്കുക</button></div>
+    <div id="ghStatus" style="margin-top:8px;font-size:13px;color:#475569"></div>
+  </div>
+  <div class="sec">
+    <h3>➕ ഒരു വാക്ക് ചേർക്കുക</h3>
+    <div class="row">
+      <input type="text" id="sText" dir="rtl" placeholder="വാക്ക് (അറബി)">
+      <button class="btn red sm" id="sRec" onclick="singleRec()">🎙️ റെക്കോർഡ്</button>
+      <label class="btn gray sm">📁 ഫയൽ<input type="file" accept="audio/*" class="hide" onchange="singleFile(this)"></label>
+      <button class="btn gray sm hide" id="sPlay" onclick="singlePlay()">▶️ കേൾക്കുക</button>
+    </div>
+    <div class="row" style="margin-top:8px"><span id="sInfo" style="color:#64748b;font-size:13px">റെക്കോർഡ് ഇല്ല</span>
+      <button class="btn green" style="margin-left:auto" onclick="singleSave()">💾 സേവ്</button></div>
+  </div>
+
+  <div class="sec">
+    <h3>📋 ബൾക്കായി ചേർക്കുക</h3>
+    <p style="margin:0 0 8px;color:#64748b;font-size:13px">ഓരോ വരിയിലും ഒരു വാക്ക്. ചേർത്ത ശേഷം താഴെ ലിസ്റ്റിൽ ഓരോന്നിനും റെക്കോർഡ് നൽകാം.</p>
+    <textarea id="bulk" dir="rtl" placeholder="വാക്കുകൾ ഇവിടെ പേസ്റ്റ് ചെയ്യുക..."></textarea>
+    <button class="btn green" style="margin-top:8px" onclick="bulkAdd()">➕ എല്ലാം ചേർക്കുക</button>
+  </div>
+
+  <div class="sec">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">📚 വാക്കുകൾ (<span id="wCount">0</span>)</h3>
+      <button class="btn red sm" onclick="delAll()">🗑️ എല്ലാം മായ്ക്കുക</button></div>
+    <div id="wList"></div>
+  </div>
+</div>
+<div id="ansScreen" class="hide"><h2 style="color:#f59e0b;margin:0 0 14px">📢 ശരിയായ ഉത്തരങ്ങൾ</h2><div id="ansList"></div><button class="btn" style="margin-top:20px" onclick="$('ansScreen').classList.add('hide')">✔ അടയ്ക്കുക</button></div>
+<div id="toast"></div>
+
+<script>
+// ---------- ഡാറ്റാബേസ് (ഈ ബ്രൗസറിൽ സൂക്ഷിക്കുന്നു) ----------
+const DB = () => new Promise((res, rej) => {
+  const r = indexedDB.open('wordtest', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('words', {keyPath: 'id', autoIncrement: true});
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function tx(mode, fn) {
+  const db = await DB();
+  return new Promise((res, rej) => {
+    const t = db.transaction('words', mode); const rq = fn(t.objectStore('words'));
+    t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error);
+  });
+}
+const getAll = () => tx('readonly', s => s.getAll());
+const addW = o => tx('readwrite', s => s.add(o));
+const putW = o => tx('readwrite', s => s.put(o));
+const delW = id => tx('readwrite', s => s.delete(id));
+const clearW = () => tx('readwrite', s => s.clear());
+
+const $ = id => document.getElementById(id);
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2500); }
+const url = w => typeof w.audio === 'string' ? w.audio : URL.createObjectURL(w.audio);
+let HARD = false; try { HARD = localStorage.getItem('hard') === '1'; } catch (e) {}
+function setHard(v) { HARD = v; try { localStorage.setItem('hard', v ? '1' : '0'); } catch (e) {} document.querySelectorAll('.hardCb').forEach(c => c.checked = v); }
+document.querySelectorAll('.hardCb').forEach(c => c.checked = HARD);
+let ORD = 'new', START = 1; try { ORD = localStorage.getItem('ord') || 'new'; START = parseInt(localStorage.getItem('start')) || 1; } catch (e) {}
+function syncOrd() {
+  document.querySelectorAll('.ordSel').forEach(e => e.value = ORD);
+  document.querySelectorAll('.startNum').forEach(e => { if (document.activeElement !== e) e.value = START; });
+  document.querySelectorAll('.startBox').forEach(e => e.classList.toggle('hide', ORD !== 'old'));
+}
+function setOrd(v) { ORD = v; try { localStorage.setItem('ord', v); } catch (e) {} syncOrd(); }
+function setStart(v) { START = Math.max(1, parseInt(v) || 1); try { localStorage.setItem('start', START); } catch (e) {} syncOrd(); }
+syncOrd();
+function pick(ok, n) { if (ORD === 'old') { const st = START - 1; return ok.slice(st, st + n); } return ok.slice(-n).reverse(); }
+function showAnswers(ws) {
+  if (!ws.length) return; const box = $('ansList'); box.innerHTML = '';
+  ws.forEach((w, i) => { const d = document.createElement('div'); d.className = 'ai'; const sm = document.createElement('small'); sm.textContent = i + 1; d.appendChild(sm); d.appendChild(document.createTextNode(w.text)); box.appendChild(d); });
+  $('ansScreen').classList.remove('hide');
+}
+// ടെസ്റ്റിനുള്ള വാക്കുകൾ: ഈ ഉപകരണത്തിൽ ഉണ്ടെങ്കിൽ അവ; ഇല്ലെങ്കിൽ റെപ്പോയിലെ data/words.json
+async function loadWords() {
+  const local = await getAll(); if (local.length) return local;
+  try {
+    const r = await fetch('data/words.json?t=' + Date.now());
+    if (r.ok) { const j = await r.json(); const t = Date.now(); return j.map((w, i) => ({id: i, text: w.text, audio: w.audio ? 'data/audio/' + w.audio + '?t=' + t : null})); }
+  } catch (e) {}
+  return [];
+}
+
+// ---------- ടാബുകൾ ----------
+function goTab(id) {
+  endPractice(true); endDict(true);
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.t === id));
+  if (id === 'vAdmin') renderList();
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => goTab(b.dataset.t));
+
+// ---------- റെക്കോർഡിങ് ----------
+let recorder = null, recStream = null;
+async function startRec(btn, done) {
+  if (recorder) { recorder.stop(); return; }
+  try { recStream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch (e) { toast('മൈക്ക് അനുമതി ലഭിച്ചില്ല'); return; }
+  const chunks = []; recorder = new MediaRecorder(recStream);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  const old = btn.textContent;
+  recorder.onstop = () => {
+    recStream.getTracks().forEach(t => t.stop());
+    const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
+    recorder = null; btn.classList.remove('rec'); btn.textContent = old; done(blob);
+  };
+  recorder.start(); btn.classList.add('rec'); btn.textContent = '⏹ നിർത്തുക';
+}
+
+// ---------- അഡ്മിൻ: ഒറ്റ വാക്ക് ----------
+let sBlob = null;
+function setS(b) { sBlob = b; $('sInfo').textContent = '✅ റെക്കോർഡ് ഉണ്ട്'; $('sPlay').classList.remove('hide'); }
+function singleRec() { startRec($('sRec'), setS); }
+function singleFile(i) { if (i.files[0]) setS(i.files[0]); i.value = ''; }
+function singlePlay() { if (sBlob) new Audio(URL.createObjectURL(sBlob)).play(); }
+async function singleSave() {
+  const t = $('sText').value.trim();
+  if (!t) return toast('വാക്ക് ടൈപ്പ് ചെയ്യുക');
+  await addW({text: t, audio: sBlob || null});
+  $('sText').value = ''; sBlob = null; $('sInfo').textContent = 'റെക്കോർഡ് ഇല്ല'; $('sPlay').classList.add('hide');
+  toast('ചേർത്തു ✔'); renderList();
+}
+
+// ---------- അഡ്മിൻ: ബൾക്ക് ----------
+async function bulkAdd() {
+  const lines = $('bulk').value.split('\n').map(x => x.replace(/^\s*\d+\s*[.)\-:]\s*/, "").trim()).filter(Boolean);
+  if (!lines.length) return toast('വാക്കുകൾ ടൈപ്പ് ചെയ്യുക');
+  for (const t of lines) await addW({text: t, audio: null});
+  $('bulk').value = ''; toast(lines.length + ' വാക്കുകൾ ചേർത്തു'); renderList();
+}
+
+// ---------- അഡ്മിൻ: ലിസ്റ്റ് ----------
+async function renderList() {
+  const ws = await getAll(); $('wCount').textContent = ws.length;
+  const box = $('wList'); box.innerHTML = '';
+  ws.forEach((w, i) => {
+    const d = document.createElement('div'); d.className = 'wi';
+    d.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span><span class="tag ${w.audio ? '' : 'no'}">${w.audio ? 'ശബ്ദം ✔' : 'ശബ്ദം ഇല്ല'}</span>`;
+    d.querySelector('.t').textContent = w.text;
+    const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn sm ' + cls; b.textContent = txt; b.onclick = () => fn(b); d.appendChild(b); return b; };
+    if (w.audio) mk('▶️', 'gray', () => new Audio(url(w)).play());
+    mk('🎙️', 'red', b => startRec(b, async blob => { w.audio = blob; await putW(w); renderList(); }));
+    const lb = document.createElement('label'); lb.className = 'btn sm gray'; lb.textContent = '📁';
+    const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*'; fi.className = 'hide';
+    fi.onchange = async () => { if (fi.files[0]) { w.audio = fi.files[0]; await putW(w); renderList(); } };
+    lb.appendChild(fi); d.appendChild(lb);
+    mk('✏️', 'orange', async () => { const n = prompt('വാക്ക് തിരുത്തുക', w.text); if (n && n.trim()) { w.text = n.trim(); await putW(w); renderList(); } });
+    mk('🗑️', 'red', async () => { if (confirm('ഈ വാക്ക് മായ്ക്കട്ടെ?')) { await delW(w.id); renderList(); } });
+    box.appendChild(d);
+  });
+}
+async function delAll() { if (confirm('എല്ലാ വാക്കുകളും മായ്ക്കട്ടെ?')) { await clearW(); renderList(); } }
+
+// ---------- പ്രാക്ടീസ് ----------
+const P = {list: [], all: [], i: 0, timer: null, nextT: null, t: 60, paused: false, audio: null, target: null, phase: ''};
+function applyFont() {
+  document.querySelectorAll('#pGame .arb').forEach(e => {
+    e.style.fontSize = $('pSize').value + 'px';
+    e.style.fontFamily = `'${$('pFont').value}','Amiri',serif`;
+  });
+}
+async function startPractice() {
+  const all = await loadWords(); const ok = all.filter(w => w.audio);
+  if (!ok.length) return toast('ശബ്ദമുള്ള വാക്കുകൾ ഇല്ല! അഡ്മിനിൽ ചേർക്കുക');
+  const n = Math.max(1, Math.min(parseInt($('pCount').value) || 25, ok.length)); $('pCount').value = n;
+  P.all = all; P.list = pick(ok, n); if (!P.list.length) return toast('ഈ സ്ഥാനത്ത് വാക്കുകൾ ഇല്ല'); P.i = 0; P.asked = 0;
+  $('pSetup').classList.add('hide'); $('pEnd').classList.add('hide'); $('pGame').classList.remove('hide');
+  pNext();
+}
+function pNext() {
+  if (P.i >= P.list.length) { finishPractice(); return; }
+  P.paused = false; $('pPause').textContent = '⏸ Pause'; $('tL').style.display = $('tR').style.display = 'none';
+  const t = P.target = P.list[P.i]; P.asked = P.i + 1;
+  const alts = P.all.filter(w => w.text !== t.text);
+  const alt = alts.length ? alts[Math.floor(Math.random() * alts.length)] : t;
+  const left = Math.random() > .5; P.left = left;
+  $('pL').textContent = (left ? t : alt).text; $('pR').textContent = (left ? alt : t).text;
+  $('pIdx').textContent = `വാക്ക് ${P.i + 1} / ${P.list.length}`; applyFont();
+  if (P.audio) P.audio.pause();
+  P.audio = new Audio(url(t)); P.audio.loop = true; P.audio.play().catch(() => {});
+  P.t = 60; P.phase = 'run'; clearInterval(P.timer);
+  P.timer = setInterval(() => {
+    if (P.paused) return;
+    P.t -= .1; $('pBar').style.width = (P.t / 60 * 100) + '%';
+    if (P.t <= 0) { clearInterval(P.timer); pReveal(); }
+  }, 100);
+}
+function pReveal() {
+  P.phase = 'reveal'; if (P.audio) { P.audio.loop = false; P.audio.pause(); }
+  if (!HARD) $(P.left ? 'tL' : 'tR').style.display = 'block'; P.i++;
+  const go = () => { if (P.paused) { P.nextT = setTimeout(go, 300); return; } pNext(); };
+  P.nextT = setTimeout(go, HARD ? 1500 : 4000);
+}
+function pPauseToggle() {
+  P.paused = !P.paused; $('pPause').textContent = P.paused ? '▶️ Play' : '⏸ Pause';
+  if (P.phase === 'run' && P.audio) P.paused ? P.audio.pause() : P.audio.play();
+}
+function endPractice(silent) {
+  clearInterval(P.timer); clearTimeout(P.nextT); if (P.audio) { P.audio.pause(); P.audio = null; }
+  $('pGame').classList.add('hide');
+  if (!silent) resetPractice(); 
+}
+function finishPractice() {
+  endPractice(true); $('pSetup').classList.add('hide'); $('pEnd').classList.remove('hide');
+  if (HARD) showAnswers(P.list.slice(0, P.asked));
+}
+function resetPractice() { $('pEnd').classList.add('hide'); $('pSetup').classList.remove('hide'); }
+
+// ---------- കേട്ടെഴുത്ത് ----------
+const D = {list: [], i: 0, cd: 60, cT: null, aT: null, nT: null, paused: false, audio: new Audio(), word: null, show: false};
+async function startDict() {
+  const ok = (await loadWords()).filter(w => w.audio);
+  if (!ok.length) return toast('ശബ്ദമുള്ള വാക്കുകൾ ഇല്ല! അഡ്മിനിൽ ചേർക്കുക');
+  const n = Math.max(1, Math.min(parseInt($('dCount').value) || 25, ok.length)); $('dCount').value = n;
+  D.list = pick(ok, n); if (!D.list.length) return toast('ഈ സ്ഥാനത്ത് വാക്കുകൾ ഇല്ല'); D.i = 0; D.asked = 0;
+  $('dSetup').classList.add('hide'); $('dExam').classList.remove('hide'); dNext();
+}
+function dPlay() { if (!D.word) return; D.audio.src = url(D.word); D.audio.play().catch(() => {}); }
+function dNext() {
+  if (D.i >= D.list.length) { toast('🎉 കേട്ടെഴുത്ത് കഴിഞ്ഞു!'); finishDict(); return; }
+  D.word = D.list[D.i]; D.asked = D.i + 1; D.paused = false; D.show = false; $('dPause').textContent = '⏸ Pause';
+  $('dTitle').textContent = `വാക്ക് ${D.i + 1} / ${D.list.length}`;
+  $('dStatus').textContent = '✍️ ശ്രദ്ധിച്ചു കേട്ട് ബുക്കിലേക്ക് എഴുതുക...';
+  $('dAns').classList.add('hide'); $('dTimerBox').classList.remove('hide');
+  D.cd = 60; $('dNum').textContent = 60; $('dProg').style.strokeDashoffset = 0;
+  dPlay();
+  clearInterval(D.aT); D.aT = setInterval(() => { if (!D.paused) dPlay(); }, 4500);
+  clearInterval(D.cT);
+  D.cT = setInterval(() => {
+    if (D.paused) return;
+    D.cd--; $('dNum').textContent = D.cd; $('dProg').style.strokeDashoffset = 502 - D.cd / 60 * 502;
+    if (D.cd <= 0) { clearInterval(D.cT); clearInterval(D.aT); dReveal(); }
+  }, 1000);
+}
+function dReveal() {
+  if (HARD) {
+    D.show = true; D.audio.pause(); $('dTimerBox').classList.add('hide'); $('dStatus').textContent = '➡️ അടുത്ത വാക്ക്...';
+    D.nT = setTimeout(() => { D.i++; dNext(); }, 1500); return;
+  }
+  D.show = true; D.audio.pause();
+  $('dTimerBox').classList.add('hide'); $('dStatus').textContent = '📢 സമയം കഴിഞ്ഞു! ശരിയായ ഉത്തരം:';
+  $('dAns').textContent = D.word.text; $('dAns').classList.remove('hide');
+  const go = () => { if (D.paused) { D.nT = setTimeout(go, 400); return; } D.i++; dNext(); };
+  D.nT = setTimeout(go, 7000);
+}
+function dReplay() { dPlay(); }
+function dPauseToggle() {
+  D.paused = !D.paused; $('dPause').textContent = D.paused ? '▶️ Play' : '⏸ Pause';
+  if (D.paused) D.audio.pause(); else if (!D.show) dPlay();
+}
+function finishDict() { const a = D.list.slice(0, D.asked || 0); endDict(); if (HARD) showAnswers(a); }
+function endDict() {
+  clearInterval(D.cT); clearInterval(D.aT); clearTimeout(D.nT); D.audio.pause(); D.paused = false;
+  $('dExam').classList.add('hide'); $('dSetup').classList.remove('hide');
+}
+
+// ---------- GitHub ----------
+let C = null;
+function ghStore() { try { localStorage.setItem('gh_user', $('ghUser').value.trim()); localStorage.setItem('gh_repo', $('ghRepo').value.trim()); localStorage.setItem('gh_token', $('ghToken').value.trim()); } catch (e) {} }
+function ghSave() { ghStore(); toast('സേവ് ചെയ്തു ✔'); }
+try { $('ghUser').value = localStorage.getItem('gh_user') || ''; $('ghRepo').value = localStorage.getItem('gh_repo') || 'wordtest'; $('ghToken').value = localStorage.getItem('gh_token') || ''; } catch (e) {}
+const ghSt = m => $('ghStatus').textContent = m;
+function ghCfg() {
+  const u = $('ghUser').value.trim(), r = $('ghRepo').value.trim(), t = $('ghToken').value.trim();
+  if (!u || !r || !t) { toast('യൂസർ നെയിം, റെപ്പോ, ടോക്കൺ നൽകുക'); return null; }
+  ghStore(); return C = {u, r, t};
+}
+async function api(path, method = 'GET', body, raw) {
+  const h = {'Authorization': 'Bearer ' + C.t, 'Accept': raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'};
+  if (body) h['Content-Type'] = 'application/json';
+  const res = await fetch(`https://api.github.com/repos/${C.u}/${C.r}/contents/${path}` + (method === 'GET' ? '?t=' + Date.now() : ''), {method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'});
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(res.status + ' ' + (await res.text()).slice(0, 120));
+  return raw ? res.blob() : res.json();
+}
+const blobB64 = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(b); });
+const strB64 = str => { let s = ''; new TextEncoder().encode(str).forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const EXT = {webm: 'audio/webm', ogg: 'audio/ogg', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav'};
+const extOf = b => { const t = (b.type || '').toLowerCase(); return t.includes('webm') ? 'webm' : t.includes('ogg') ? 'ogg' : /mp4|m4a|aac/.test(t) ? 'm4a' : /mpeg|mp3/.test(t) ? 'mp3' : t.includes('wav') ? 'wav' : 'webm'; };
+async function ghPush() {
+  if (!ghCfg()) return;
+  try {
+    const ws = await getAll(); if (!ws.length) return ghSt('ഈ ഉപകരണത്തിൽ വാക്കുകൾ ഇല്ല');
+    ghSt('പരിശോധിക്കുന്നു...');
+    const ex = await api('data/audio'); const have = {}; (Array.isArray(ex) ? ex : []).forEach(f => have[f.name] = f.sha);
+    const list = []; let k = 0;
+    for (const w of ws) {
+      let name = null;
+      if (w.audio) {
+        name = `w${w.id}-${w.audio.size}.${extOf(w.audio)}`;
+        if (!have[name]) { ghSt(`ശബ്ദം അപ്‌ലോഡ് ചെയ്യുന്നു (${++k})...`); await api('data/audio/' + name, 'PUT', {message: 'audio', content: await blobB64(w.audio)}); }
+        delete have[name];
+      }
+      list.push({text: w.text, audio: name});
+    }
+    for (const n in have) await api('data/audio/' + n, 'DELETE', {message: 'remove', sha: have[n]});
+    const meta = await api('data/words.json');
+    await api('data/words.json', 'PUT', {message: 'words', content: strB64(JSON.stringify(list)), sha: meta ? meta.sha : undefined});
+    ghSt('പബ്ലിഷ് ചെയ്തു ✔ (GitHub Pages-ൽ മാറ്റം കാണാൻ ഏതാനും മിനിറ്റ് എടുക്കാം)');
+  } catch (e) { ghSt('പിശക്: ' + e.message); }
+}
+async function ghPull() {
+  if (!ghCfg()) return;
+  if (!confirm('ഈ ഉപകരണത്തിലെ വാക്കുകൾ മായ്ച്ച് GitHub-ലുള്ളവ എടുക്കട്ടെ?')) return;
+  try {
+    ghSt('എടുക്കുന്നു...');
+    const meta = await api('data/words.json'); if (!meta) return ghSt('റെപ്പോയിൽ words.json ഇല്ല');
+    const list = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(meta.content.replace(/\s/g, '')), c => c.charCodeAt(0))));
+    const out = []; let k = 0;
+    for (const w of list) {
+      let blob = null;
+      if (w.audio) { ghSt(`ശബ്ദം എടുക്കുന്നു (${++k})...`); const b = await api('data/audio/' + w.audio, 'GET', null, true); if (b) blob = new Blob([b], {type: EXT[w.audio.split('.').pop()] || 'audio/webm'}); }
+      out.push({text: w.text, audio: blob});
+    }
+    await clearW(); for (const o of out) await addW(o);
+    ghSt('കഴിഞ്ഞു ✔'); renderList();
+  } catch (e) { ghSt('പിശക്: ' + e.message); }
+}
+</script>
+</body>
+</html>
