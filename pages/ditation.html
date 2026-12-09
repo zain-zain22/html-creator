@@ -97,6 +97,8 @@ textarea{width:100%;height:120px;font-size:18px}
         <option>Arabic Typesetting</option><option>Traditional Arabic</option><option>Amiri</option><option>Lateef</option><option>Scheherazade New</option><option>Simplified Arabic</option>
       </select>
       വലിപ്പം <input type="range" id="pSize" min="30" max="160" value="75" oninput="applyFont()">
+      മുകളിൽ/താഴെ <button class="btn gray sm" onclick="nudge('pTop',-1)">▲</button><input type="range" id="pTop" min="-80" max="80" value="0" oninput="applyFont()"><button class="btn gray sm" onclick="nudge('pTop',1)">▼</button>
+      ഇടത്/വലത് <input type="range" id="pLeft" min="-100" max="100" value="0" oninput="applyFont()">
       <button class="btn orange sm" id="pPause" onclick="pPauseToggle()">⏸ Pause</button>
       <button class="btn red sm" onclick="finishPractice()">⏹ നിർത്തുക</button>
     </div>
@@ -301,8 +303,12 @@ function applyFont() {
   document.querySelectorAll('#pGame .arb').forEach(e => {
     e.style.fontSize = $('pSize').value + 'px';
     e.style.fontFamily = `'${$('pFont').value}','Amiri',serif`;
+    e.style.transform = `translate(${$('pLeft').value}px, ${$('pTop').value}px)`;
   });
+  try { ['pSize', 'pTop', 'pLeft', 'pFont'].forEach(k => localStorage.setItem('f_' + k, $(k).value)); } catch (e) {}
 }
+function nudge(id, d) { $(id).value = (+$(id).value) + d; applyFont(); }
+try { ['pSize', 'pTop', 'pLeft', 'pFont'].forEach(k => { const v = localStorage.getItem('f_' + k); if (v !== null) $(k).value = v; }); } catch (e) {}
 async function startPractice() {
   const all = await loadWords(); const ok = all.filter(w => w.audio);
   if (!ok.length) return toast('ശബ്ദമുള്ള വാക്കുകൾ ഇല്ല! അഡ്മിനിൽ ചേർക്കുക');
