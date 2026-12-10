@@ -38,7 +38,7 @@ table.regt{width:100%;table-layout:fixed;border-collapse:collapse}table.regt th,
 <div id="gate" class="card"><b>🔒 അഡ്മിൻ പ്രവേശനം</b><label>PIN / പാസ്‌വേഡ്<input id="pin" type="password" autocomplete="current-password" onkeydown="if(event.key=='Enter')login()"></label><p><button class="pri" onclick="login()">പ്രവേശിക്കുക</button></p></div>
 <div id="app" style="display:none"></div><div id="print"></div>
 <script>
-const API_URL='https://script.google.com/macros/s/AKfycbxBzUzcsGppeWVO87RiHysygaAz-bCnf6r8JgKDGyw0zgvx1jnSnPOe404qK0YEFRpZVg/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbwS0tjp0RTDft5fprVAKWMWQ9OwSfrOhZM5Jw9vgLjN9L0cbLEEfcRFxR22i9LINkBeKg/exec';
 const $=s=>document.querySelector(s);
 async function api(action,data){const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,...data})});const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return j.data}
 const MONTHS=['ജനുവരി','ഫെബ്രുവരി','മാർച്ച്','ഏപ്രിൽ','മേയ്','ജൂൺ','ജൂലൈ','ഓഗസ്റ്റ്','സെപ്റ്റംബർ','ഒക്ടോബർ','നവംബർ','ഡിസംബർ'];
