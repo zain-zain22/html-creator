@@ -63,6 +63,8 @@ input,select{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(
 .mk-in.bad{background:rgba(179,38,30,.15);border-color:var(--rd)}
 .rtot{font-weight:700;color:var(--ac)}
 .sub-item{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.tabs{display:flex;gap:6px;margin:8px 0 12px;overflow-x:auto;padding-bottom:4px}
+.tabs button{white-space:nowrap;border-radius:999px;padding:8px 16px;min-height:36px}
 </style></head><body>
 <h1 id="ttl">അധ്യാപകർ</h1>
 <div class="mu" id="qb"></div>
@@ -82,12 +84,13 @@ async function api(a,data){const r=await fetch(API_URL,{method:'POST',body:JSON.
 const LS={t:'madrasa_t',me:'madrasa_me',q:'madrasa_q'};
 const DEF_SUBS=['ഖുർആൻ ഹിഫ്ള്','ഫിഖ്ഹ്','ദുറൂസ്','തജ്വീദ്','തസ്കിയ','തഫ്ഹീം'];
 const PRAC_NAME='പ്രാക്ടിക്കൽ';
+const PRAC_COLS=[['വായന',20],['എഴുത്ത്',20],['കർമ്മം',20],['ശീലം',15],['വേഷം',15]];
 const SUBJ_LIST=['ഖുർആൻ ഹിഫ്ള്','ഫിഖ്ഹ്','ദുറൂസ്','തജ്വീദ്','തസ്കിയ','തഫ്ഹീം'];
 
 let db={madrasa:'',classes:[],students:[],att:{},teachers:[],marks:{},examCfg:null};
 let me=null,view='login',busy=false;
 let attState={cls:null,date:today,absent:new Set(),subFor:null,reason:null};
-let mkState={cls:null,exam:null};
+let mkState={cls:null,tab:'half'};
 let subsDraft=null;
 
 const cls=id=>db.classes.find(c=>c.id==id)||{name:'-'};
@@ -121,7 +124,13 @@ function applyQ(){const q=getQ();if(!q.length)return;q.forEach(r=>{
       db.marks[r.cls][sid]=db.marks[r.cls][sid]||{};
       Object.keys(r.data[sid]).forEach(sub=>{
         db.marks[r.cls][sid][sub]=db.marks[r.cls][sid][sub]||{};
-        db.marks[r.cls][sid][sub][r.exam]=r.data[sid][sub];
+        if(r.exam==='prac'){
+           Object.keys(r.data[sid][sub]).forEach(comp=>{
+              db.marks[r.cls][sid][sub][comp]=r.data[sid][sub][comp];
+           });
+        } else {
+           db.marks[r.cls][sid][sub][r.exam]=r.data[sid][sub];
+        }
       });
     });
   }
@@ -146,7 +155,14 @@ async function flush(){
       mksQ.forEach(m=>{
          Object.keys(m.data).forEach(sid=>{
             Object.keys(m.data[sid]).forEach(sub=>{
-               markRecs.push({classId:m.cls, sid:sid, subject:sub, data:{[m.exam]: m.data[sid][sub]}});
+               if(m.exam === 'prac') {
+                  const pracData = m.data[sid][sub];
+                  Object.keys(pracData).forEach(comp => {
+                     markRecs.push({classId:m.cls, sid:sid, subject:sub, data:{[comp]: pracData[comp]}});
+                  });
+               } else {
+                  markRecs.push({classId:m.cls, sid:sid, subject:sub, data:{[m.exam]: m.data[sid][sub]}});
+               }
             });
          });
       });
@@ -437,66 +453,103 @@ function openMarks(cid){
   if(!db.examCfg||!db.examCfg.exams||!db.examCfg.exams.length){
     return alert('അഡ്മിൻ ഇതുവരെ പരീക്ഷ സെറ്റ് ചെയ്തിട്ടില്ല.\n\nഅഡ്മിനോട് "പരീക്ഷ ക്രമീകരണം" സെറ്റ് ചെയ്യാൻ ആവശ്യപ്പെടുക.');
   }
-  mkState={cls:cid,exam:db.examCfg.exams[0].id};
+  mkState={cls:cid,tab:'half'};
   view='marks';render();
 }
 
 function renderMarks(){
   const c=cls(mkState.cls);
   const exams=getExams();
-  const exam=exams.find(e=>e.id==mkState.exam)||exams[0];
-  mkState.exam=exam.id;
-  const subs=getSubs(c);
-  if(!subs.length){
-    $('#app').innerHTML=`<p><button class="sm" onclick="view='menu';render()">‹ തിരികെ</button></p><p class="warn">ഈ ക്ലാസിൽ വിഷയങ്ങൾ ക്രമീകരിച്ചിട്ടില്ല.</p>`;
-    $('#bar').style.display='none';return;
-  }
+  const tab = mkState.tab || 'half';
+  const hasPrac = (c.subs||[]).includes(PRAC_NAME);
+  
+  let tabsHtml = `<div class="tabs">`;
+  tabsHtml += `<button class="${tab==='half'?'pri':''}" onclick="mkState.tab='half';render()">അർദ്ധവാർഷികം</button>`;
+  tabsHtml += `<button class="${tab==='ann'?'pri':''}" onclick="mkState.tab='ann';render()">വാർഷികം</button>`;
+  if(hasPrac) tabsHtml += `<button class="${tab==='prac'?'pri':''}" onclick="mkState.tab='prac';render()">പ്രാക്ടിക്കൽ</button>`;
+  tabsHtml += `</div>`;
+
   const st=stuIn(c.id);
-  const getM=(sid,sub)=>{
-    const v=db.marks?.[c.id]?.[sid]?.[sub]?.[exam.id];
-    return v!=null?v:'';
-  };
-  $('#app').innerHTML=`
-    <p><button class="sm" onclick="view='menu';render()">‹ തിരികെ</button></p>
-    <h2>📝 ${esc(c.name)} – മാർക്ക്</h2>
-    <div class="card" style="padding:10px 14px">
-      <label>പരീക്ഷ
-        <select onchange="mkState.exam=this.value;render()">
-          ${exams.map(e=>`<option value="${e.id}" ${e.id==exam.id?'selected':''}>${esc(e.name)}</option>`).join('')}
-        </select>
-      </label>
-      ${exam.from?`<p class="mu" style="margin:4px 0 0">${D(exam.from)}${exam.to?' – '+D(exam.to):''}</p>`:''}
-    </div>
-    <div class="mk-wrap">
-      <table class="mk-tbl">
-        <thead><tr>
-          <th>#</th><th>പേര്</th>
-          ${subs.map(s=>`<th>${esc(s)}</th>`).join('')}
-          <th>ആകെ</th>
-        </tr></thead>
-        <tbody>
-          ${st.map(s=>{
-            const sid=s.id||s.no;
-            let tot=0;
-            const cells=subs.map(sub=>{
-              const v=getM(sid,sub);
-              if(v!=='')tot+=parseFloat(v)||0;
-              return `<td><input type="number" class="mk-in" inputmode="decimal"
-                data-sid="${sid}" data-sub="${esc(sub)}"
-                value="${v}" min="0" max="100"
-                oninput="markInput(this)"></td>`;
-            }).join('');
-            return `<tr>
-              <td>${s.no}</td>
-              <td>${esc(s.name)}</td>
-              ${cells}
-              <td class="rtot" data-sid="${sid}">${tot||0}</td>
-            </tr>`;
-          }).join('')}
-        </tbody>
-      </table>
-    </div>
-    <p class="mu" style="margin-top:12px">നൽകിയ ശേഷം താഴെ "🔍 പരിശോധിക്കുക" അമർത്തുക.</p>`;
+  
+  if(tab === 'prac'){
+     $('#app').innerHTML=`
+        <p><button class="sm" onclick="view='menu';render()">‹ തിരികെ</button></p>
+        <h2>📝 ${esc(c.name)} – പ്രാക്ടിക്കൽ</h2>
+        ${tabsHtml}
+        <div class="mk-wrap">
+          <table class="mk-tbl">
+            <thead><tr>
+              <th>#</th><th>പേര്</th>
+              ${PRAC_COLS.map(p=>`<th>${p[0]}<br><span class="mu">${p[1]}</span></th>`).join('')}
+              <th>ആകെ</th>
+            </tr></thead>
+            <tbody>
+              ${st.map(s=>{
+                const sid=s.id||s.no;
+                let tot=0;
+                const cells=PRAC_COLS.map((p, i)=>{
+                  const f = 'p'+i;
+                  const v = db.marks?.[c.id]?.[sid]?.[PRAC_NAME]?.[f] ?? '';
+                  if(v!=='') tot+=parseFloat(v)||0;
+                  return `<td><input type="number" class="mk-in" inputmode="decimal"
+                    data-sid="${sid}" data-sub="${PRAC_NAME}" data-f="${f}"
+                    value="${v}" min="0" max="${p[1]}"
+                    oninput="markInput(this)"></td>`;
+                }).join('');
+                return `<tr>
+                  <td>${s.no}</td>
+                  <td>${esc(s.name)}</td>
+                  ${cells}
+                  <td class="rtot" data-sid="${sid}">${tot||0}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        <p class="mu" style="margin-top:12px">ഹാജർ മാർക്ക് (10) അഡ്മിൻ പാനലിൽ തനിയെ കണക്കാക്കുന്നതാണ്.</p>
+     `;
+  } else {
+     const subs=getSubs(c);
+     if(!subs.length) {
+        $('#app').innerHTML = `<p><button class="sm" onclick="view='menu';render()">‹ തിരികെ</button></p>${tabsHtml}<p class="warn">ഈ ക്ലാസിൽ വിഷയങ്ങൾ ക്രമീകരിച്ചിട്ടില്ല.</p>`;
+        $('#bar').style.display='none'; return;
+     }
+     $('#app').innerHTML=`
+        <p><button class="sm" onclick="view='menu';render()">‹ തിരികെ</button></p>
+        <h2>📝 ${esc(c.name)} – മാർക്ക്</h2>
+        ${tabsHtml}
+        <div class="mk-wrap">
+          <table class="mk-tbl">
+            <thead><tr>
+              <th>#</th><th>പേര്</th>
+              ${subs.map(s=>`<th>${esc(s)}</th>`).join('')}
+              <th>ആകെ</th>
+            </tr></thead>
+            <tbody>
+              ${st.map(s=>{
+                const sid=s.id||s.no;
+                let tot=0;
+                const cells=subs.map(sub=>{
+                  const v = db.marks?.[c.id]?.[sid]?.[sub]?.[tab] ?? '';
+                  if(v!=='')tot+=parseFloat(v)||0;
+                  return `<td><input type="number" class="mk-in" inputmode="decimal"
+                    data-sid="${sid}" data-sub="${esc(sub)}" data-f="${tab}"
+                    value="${v}" min="0" max="100"
+                    oninput="markInput(this)"></td>`;
+                }).join('');
+                return `<tr>
+                  <td>${s.no}</td>
+                  <td>${esc(s.name)}</td>
+                  ${cells}
+                  <td class="rtot" data-sid="${sid}">${tot||0}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+     `;
+  }
+  
   $('#bar').style.display='flex';
   $('#bar').innerHTML=`
     <div class="info" id="vstat">…</div>
@@ -506,8 +559,9 @@ function renderMarks(){
 
 function markInput(el){
   const v=el.value.trim();
+  const max=parseFloat(el.getAttribute('max'))||100;
   if(v===''){el.classList.remove('bad')}
-  else{const n=parseFloat(v);if(isNaN(n)||n<0||n>100)el.classList.add('bad');else el.classList.remove('bad')}
+  else{const n=parseFloat(v);if(isNaN(n)||n<0||n>max)el.classList.add('bad');else el.classList.remove('bad')}
   const sid=el.dataset.sid;
   let tot=0;
   document.querySelectorAll(`.mk-in[data-sid="${sid}"]`).forEach(i=>{const x=parseFloat(i.value);if(!isNaN(x))tot+=x});
@@ -520,7 +574,7 @@ function updateStats(){
   let f=0,t=0,b=0;
   document.querySelectorAll('.mk-in').forEach(i=>{
     t++;const v=i.value.trim();
-    if(v!==''){f++;const n=parseFloat(v);if(isNaN(n)||n<0||n>100)b++}
+    if(v!==''){f++;const n=parseFloat(v);const max=parseFloat(i.getAttribute('max'))||100;if(isNaN(n)||n<0||n>max)b++}
   });
   const s=document.getElementById('vstat');
   if(s)s.innerHTML=`നിറച്ചത്: <b>${f}</b>/${t}${b?` · <span style="color:var(--rd)">⚠ ${b} തെറ്റ്</span>`:''}`;
@@ -528,7 +582,8 @@ function updateStats(){
 
 function verifyMarks(){
   const c=cls(mkState.cls);
-  const exam=getExams().find(e=>e.id==mkState.exam);
+  const tab=mkState.tab;
+  const exam = tab==='prac' ? {name:'പ്രാക്ടിക്കൽ'} : getExams().find(e=>e.id==tab);
   const st=stuIn(c.id);
   const inputs=[...document.querySelectorAll('.mk-in')];
   const errs=[],incomplete=[],empty=[];
@@ -536,9 +591,10 @@ function verifyMarks(){
     const v=inp.value.trim();if(v==='')return;
     const n=parseFloat(v);
     const sub=inp.dataset.sub;
+    const max=parseFloat(inp.getAttribute('max'))||100;
     if(isNaN(n))errs.push(`"${sub}" – സംഖ്യയല്ല`);
     else if(n<0)errs.push(`"${sub}" – മൈനസ് (${n})`);
-    else if(n>100)errs.push(`"${sub}" – 100-ൽ കൂടുതൽ (${n})`);
+    else if(n>max)errs.push(`"${sub}" – ${max}-ൽ കൂടുതൽ (${n})`);
   });
   st.forEach(s=>{
     const sid=s.id||s.no;
@@ -548,7 +604,7 @@ function verifyMarks(){
     if(filled===0)empty.push(`${s.no}. ${s.name}`);
   });
   const filledCount=inputs.filter(i=>i.value.trim()!=='').length;
-  let msg=`📋 പരിശോധന\n━━━━━━━━━━━━━━\nക്ലാസ്: ${c.name}\nപരീക്ഷ: ${exam.name}\nകുട്ടികൾ: ${st.length}\nവിഷയങ്ങൾ: ${inputs.length/st.length||0}\nനിറച്ചത്: ${filledCount} / ${inputs.length}\n`;
+  let msg=`📋 പരിശോധന\n━━━━━━━━━━━━━━\nക്ലാസ്: ${c.name}\nപരീക്ഷ: ${exam.name}\nകുട്ടികൾ: ${st.length}\nനിറച്ചത്: ${filledCount} / ${inputs.length}\n`;
   if(errs.length){
     msg+=`\n❌ തെറ്റുകൾ (${errs.length}):\n`+errs.slice(0,8).map(e=>'  • '+e).join('\n');
     if(errs.length>8)msg+=`\n  … കൂടാതെ ${errs.length-8}`;
@@ -571,24 +627,31 @@ function verifyMarks(){
 
 function doSubmitMarks(){
   const c=cls(mkState.cls);
+  const tab=mkState.tab;
   const rows={};
   document.querySelectorAll('.mk-in').forEach(inp=>{
     const v=inp.value.trim();if(v==='')return;
-    const sid=inp.dataset.sid,sub=inp.dataset.sub;
-    rows[sid]=rows[sid]||{};rows[sid][sub]=parseFloat(v);
+    const sid=inp.dataset.sid,sub=inp.dataset.sub,f=inp.dataset.f;
+    rows[sid]=rows[sid]||{};
+    rows[sid][sub]=rows[sid][sub]||{};
+    rows[sid][sub][f] = parseFloat(v);
   });
   if(!Object.keys(rows).length)return alert('ഒരു മാർക്കും നൽകിയിട്ടില്ല');
+  
   db.marks=db.marks||{};db.marks[c.id]=db.marks[c.id]||{};
   Object.keys(rows).forEach(sid=>{
     db.marks[c.id][sid]=db.marks[c.id][sid]||{};
     Object.keys(rows[sid]).forEach(sub=>{
       db.marks[c.id][sid][sub]=db.marks[c.id][sid][sub]||{};
-      db.marks[c.id][sid][sub][mkState.exam]=rows[sid][sub];
+      Object.keys(rows[sid][sub]).forEach(f=>{
+        db.marks[c.id][sid][sub][f]=rows[sid][sub][f];
+      });
     });
   });
   try{localStorage.setItem(LS.t,JSON.stringify(db))}catch(e){}
-  enqueue({kind:'marks',cls:c.id,exam:mkState.exam,data:rows,msr:me.msr,by:me.id,at:new Date().toISOString()});
-  toast('✓ മാർക്ക് സമർപ്പിച്ചു');
+  
+  enqueue({kind:'marks',cls:c.id,exam:tab,data:rows,msr:me.msr,by:me.id,at:new Date().toISOString()});
+  toast('✓ സമർപ്പിച്ചു');
   view='menu';render();flush();
 }
 
