@@ -262,7 +262,7 @@ function mrk(){
   if(!c){$('#pg').innerHTML='<p class="warn">ക്ലാസ് തിരഞ്ഞെടുക്കുക.</p>';return}
   const clsObj=cls(c)||{name:c,sess:''};
   const nS=db.students.filter(z=>clsOn(z,sel.from||'2026-06-01')==c).length, sameP=false, dens='';
-  const ex=(db.exams&&db.exams[c])||{}, eh=ex.half||{}, ea=ex.ann||{};
+  const ex=(db.examCfg&&db.examCfg.exams)||[], eh=ex.find(e=>e.id=='half')||{}, ea=ex.find(e=>e.id=='ann')||{};
   const fd=d=>d?d.split('-').reverse().join('-'):'........';
   const ys0=ysFor(new Date().toISOString().slice(0,10));
   const twd=Object.keys(db.att||{}).filter(k=>{const p=k.split('|');return p[0]==c&&p[1]>=ys0&&!db.att[k].holiday}).length;
@@ -437,7 +437,7 @@ const wtOf=p=>p>=91?10:p>=81?9:p>=71?8:p>=61?7:p>=51?6:p>=41?5:p>=31?4:p>=21?3:p
 const attOf=p=>p>=91?10:p>=81?8:p>=71?6:p>=61?4:p>=51?2:0;
 const rot=h=>h.replace(/<td>([^<]+)<\/td>/g,'<td><div class="vn"><span>$1</span></div></td>').replace(/<td><b>([^<]+)<\/b><\/td>/g,'<td><div class="vn"><span><b>$1</b></span></div></td>');
 const mx=n=>'<th class="mx"><div class="vn"><span>'+n+'</span></div></th>';
-function setEx(c,k,f,v){db.exams=db.exams||{};db.exams[c]=db.exams[c]||{};(db.exams[c][k]=db.exams[c][k]||{})[f]=v;save();mrk()}
+function setEx(c,k,f,v){if(!db.examCfg||!db.examCfg.exams)return;const e=db.examCfg.exams.find(x=>x.id==k);if(e){e[f]=v;save();mrk()}}
 const vr=t=>`<div class="vr"><span>${t}</span></div>`;
 const COURSES=['ഫൈനൽ','സെക്കൻഡറി','പ്രിലിമിനറി','ഹിസ്ബ്','ട്രെയിനിങ്','ITTC','ഹത്തുനസ്ഹ്','സമഗ്ര ട്രെയിനിങ്','ഇൻ സർവീസ്','പ്രത്യേക ബഹുമതി'];
 function svc(t){if(!t.joined)return'';const a=new Date(t.joined),b=t.stop?new Date(t.stop):new Date();let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;m=Math.max(m,0);return Math.floor(m/12)+' വർഷം '+(m%12)+' മാസം'}
