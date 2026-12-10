@@ -62,6 +62,7 @@ input,select{width:100%;box-sizing:border-box;padding:12px;border:1px solid var(
 .mk-in{width:64px;padding:6px;text-align:center;min-height:38px;font-size:14px;font-weight:600;border-radius:8px}
 .mk-in.bad{background:rgba(179,38,30,.15);border-color:var(--rd)}
 .rtot{font-weight:700;color:var(--ac)}
+.sub-item{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 </style></head><body>
 <h1 id="ttl">അധ്യാപകർ</h1>
 <div class="mu" id="qb"></div>
@@ -81,11 +82,13 @@ async function api(a,data){const r=await fetch(API_URL,{method:'POST',body:JSON.
 const LS={t:'madrasa_t',me:'madrasa_me',q:'madrasa_q'};
 const DEF_SUBS=['ഖുർആൻ ഹിഫ്ള്','ഫിഖ്ഹ്','ദുറൂസ്','തജ്വീദ്','തസ്കിയ','തഫ്ഹീം'];
 const PRAC_NAME='പ്രാക്ടിക്കൽ';
+const SUBJ_LIST=['ഖുർആൻ ഹിഫ്ള്','ഫിഖ്ഹ്','ദുറൂസ്','തജ്വീദ്','തസ്കിയ','തഫ്ഹീം'];
 
 let db={madrasa:'',classes:[],students:[],att:{},teachers:[],marks:{},examCfg:null};
 let me=null,view='login',busy=false;
 let attState={cls:null,date:today,absent:new Set(),subFor:null,reason:null};
 let mkState={cls:null,exam:null};
+let subsDraft=null;
 
 const cls=id=>db.classes.find(c=>c.id==id)||{name:'-'};
 const stuIn=c=>db.students.filter(s=>s.classId==c&&!s.left).sort((a,b)=>a.no-b.no);
@@ -122,20 +125,56 @@ function applyQ(){const q=getQ();if(!q.length)return;q.forEach(r=>{
       });
     });
   }
+  if(r.kind==='subs'){
+    const c=cls(r.cls);if(c)c.subs=r.subs;
+  }
 })}
 
-async function flush(){if(busy)return;busy=true;let q=getQ();
-  while(q.length){try{await api('tSubmit',{rec:q[0]})}catch(e){if(!String(e.message).startsWith('REJECT'))break}q.shift();setQ(q)}
-  busy=false;badge();
-  if(!getQ().length&&navigator.onLine){await sync()}}
+async function flush(){
+  if(busy)return; busy=true; let q=getQ();
+  if(!q.length){busy=false;badge();return}
+  if(!navigator.onLine){busy=false;badge();return}
+  
+  const attQ = q.filter(x=>x.kind==='att'||x.kind==='hol');
+  const mksQ = q.filter(x=>x.kind==='marks');
+  const subsQ = q.filter(x=>x.kind==='subs');
+
+  try{
+    if(attQ.length || mksQ.length){
+      const attRecs = attQ.map(x=>({key: x.cls+'|'+x.date, rec: x}));
+      const markRecs = [];
+      mksQ.forEach(m=>{
+         Object.keys(m.data).forEach(sid=>{
+            Object.keys(m.data[sid]).forEach(sub=>{
+               markRecs.push({classId:m.cls, sid:sid, subject:sub, data:{[m.exam]: m.data[sid][sub]}});
+            });
+         });
+      });
+      await api('tSubmit',{ msr: me.msr, att: attRecs, marks: markRecs });
+      q = q.filter(x=>x.kind!=='att' && x.kind!=='hol' && x.kind!=='marks');
+      setQ(q);
+    }
+    for(const s of subsQ){
+      await api('tSaveSubs',{ msr: me.msr, classId: s.cls, subs: s.subs, renames: s.renames });
+      q = q.filter(x=>x!==s);
+      setQ(q);
+    }
+    toast('✓ സമന്വയിപ്പിച്ചു');
+  }catch(e){
+    console.error(e);
+    toast('സമന്വയം പരാജയം: '+e.message);
+  }
+  busy=false; badge();
+  if(!getQ().length && navigator.onLine) await sync();
+}
 
 async function sync(){
   try{
-    const d=await api('tData');
+    const d=await api('tData',{msr:me.msr});
     if(d){db=Object.assign(db,d);localStorage.setItem(LS.t,JSON.stringify(db));if(db.madrasa)$('#ttl').textContent=db.madrasa}
   }catch(e){}
   applyQ();
-  if(view=='menu'||view=='att'||view=='marks')render();
+  if(view=='menu'||view=='att'||view=='marks'||view=='subs')render();
   flush();
 }
 
@@ -162,6 +201,7 @@ function render(){
   if(view=='att')return renderAtt();
   if(view=='marks')return renderMarks();
   if(view=='leave')return renderLeave();
+  if(view=='subs')return renderSubs();
 }
 
 function renderLogin(){
@@ -191,7 +231,10 @@ function renderMenu(){
         <div class="sb">സെക്ഷൻ ${c.sess} · ${stuIn(c.id).length} കുട്ടികൾ</div>
       </div>
       <div class="st ${stc}" onclick="openC('${c.id}')">${st}</div>
-      ${mine?`<button class="sm" onclick="event.stopPropagation();openMarks('${c.id}')" title="മാർക്ക്">📝</button>`:''}
+      ${mine?`
+        <button class="sm" onclick="event.stopPropagation();openMarks('${c.id}')" title="മാർക്ക്">📝</button>
+        <button class="sm" onclick="event.stopPropagation();openSubs('${c.id}')" title="വിഷയങ്ങൾ">📚</button>
+      `:''}
     </div>`;
   };
   $('#app').innerHTML=`
@@ -199,6 +242,80 @@ function renderMenu(){
     ${my.length?`<h2>എന്റെ ക്ലാസുകൾ</h2>${my.map(card).join('')}`:''}
     ${other.length?`<h2>${my.length?'മറ്റ് ക്ലാസുകൾ':'ക്ലാസുകൾ'}</h2>${other.map(card).join('')}`:''}
     ${!my.length&&!other.length?'<p class="mu">ക്ലാസുകളില്ല.</p>':''}`;
+}
+
+function openSubs(id){
+  const c=cls(id);
+  const cur=getSubs(c);
+  subsDraft={list:[...cur], prac:(c.subs||[]).includes(PRAC_NAME), orig:[...cur], ren:{}};
+  attState.cls=id;
+  view='subs';render();
+}
+
+function renderSubs(){
+  $('#bar').style.display='flex';
+  const c=cls(attState.cls);
+  const d=subsDraft;
+  
+  $('#app').innerHTML=`
+    <p><button class="sm" onclick="view='menu';render()">‹ തിരികെ</button></p>
+    <h2>📚 ${esc(c.name)} – വിഷയങ്ങൾ</h2>
+    <div class="card">
+      <p class="mu" style="margin-top:0">ഈ ക്ലാസിൽ പഠിപ്പിക്കുന്ന വിഷയങ്ങൾ (പരമാവധി 5). അഡ്മിൻ നൽകിയ വിഷയങ്ങൾ തുടക്കത്തിൽ കാണും. ഇവിടെ മാറ്റുന്നത് അഡ്മിൻ പാനലിലെ മാർക്ക് രജിസ്റ്ററിലും പ്രതിഫലിക്കും.</p>
+      
+      ${d.list.map((s,i)=>`<div class="sub-item"><input value="${esc(s)}" onchange="renSub(${i},this.value)"><button class="sm bad" style="background:var(--rd);color:#fff" onclick="delSub(${i})">✕</button></div>`).join('')||'<div class="mu">വിഷയങ്ങളില്ല</div>'}
+      
+      ${d.list.length<5?`
+        <div class="row" style="margin-top:12px">
+          <select id="new_sub" class="sp">
+            <option value="">-- പുതിയ വിഷയം തിരഞ്ഞെടുക്കുക --</option>
+            ${SUBJ_LIST.filter(x=>!d.list.includes(x)).map(x=>`<option value="${x}">${x}</option>`).join('')}
+          </select>
+          <button class="btn" onclick="addSub()">ചേർക്കുക</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="custom_sub" placeholder="മറ്റൊരു വിഷയം (കൈകൊണ്ട് എഴുതുക)" class="sp">
+          <button class="btn" onclick="addCustomSub()">ചേർക്കുക</button>
+        </div>
+      `:'<div class="warnbox" style="margin-top:8px">പരമാവധി 5 വിഷയം ആയി. പുതിയത് ചേർക്കാൻ ഒന്ന് നീക്കുക.</div>'}
+      
+      <label class="opt" style="margin-top:16px;display:flex;align-items:center;gap:8px">
+        <input type="checkbox" style="width:auto" ${d.prac?'checked':''} onchange="subsDraft.prac=this.checked"> പ്രാക്ടിക്കൽ ഉണ്ട്
+      </label>
+    </div>
+  `;
+  $('#bar').innerHTML=`<button class="pri" onclick="saveSubs()">സേവ് ചെയ്യുക</button>`;
+}
+
+function renSub(i,v){v=v.trim();if(!v){render();return}subsDraft.list[i]=v;render()}
+function delSub(i){if(confirm('ഈ വിഷയം നീക്കണോ?')){subsDraft.list.splice(i,1);render()}}
+function addSub(){const v=$('#new_sub').value;if(!v)return;if(subsDraft.list.includes(v))return;subsDraft.list.push(v);render()}
+function addCustomSub(){const v=$('#custom_sub').value.trim();if(!v)return;if(subsDraft.list.includes(v)){toast('ഇതിനകം ഉണ്ട്');return}subsDraft.list.push(v);render()}
+
+function saveSubs(){
+  const c=cls(attState.cls),d=subsDraft;
+  if(!d.list.length){toast('കുറഞ്ഞത് ഒരു വിഷയം വേണം');return}
+  
+  const renames={};
+  d.list.forEach((s,i)=>{const o=d.orig[i];if(o&&o!=s&&!d.list.includes(o)&&!d.orig.includes(s))renames[o]=s});
+  
+  const finalSubs=[...d.list];if(d.prac)finalSubs.push(PRAC_NAME);
+  c.subs=finalSubs;
+  
+  if(Object.keys(renames).length && db.marks && db.marks[c.id]){
+    Object.values(db.marks[c.id]).forEach(m=>{
+      for(const o in renames){
+        if(m[o]){m[renames[o]]=m[o];delete m[o]}
+      }
+    });
+  }
+  
+  const q=getQ().filter(x=>!(x.kind==='subs'&&x.cls==c.id));
+  q.push({kind:'subs',cls:c.id,subs:finalSubs,renames:renames,ts:Date.now()});
+  setQ(q);badge();flush();
+  
+  toast('✓ വിഷയങ്ങൾ സേവ് ചെയ്തു');
+  view='menu';render();
 }
 
 function openC(id){
