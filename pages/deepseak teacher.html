@@ -5,6 +5,7 @@
 <title>അധ്യാപകർ</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+/* CSS അതേപടി */
 :root{--bg:#eef3ef;--sf:#fff;--tx:#17251e;--mu:#58685f;--ac:#17694a;--ac2:#e1f0e8;--bd:#d3ddd6;--rd:#b3261e;--am:#c98a0a}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--sf:#1b2621;--tx:#e8efe9;--mu:#9bb0a4;--ac:#5fc79a;--ac2:#22372d;--bd:#33463c;--rd:#ff8a80;--am:#f0b84c}}
 html,body{margin:0;font-size:16px;background:var(--bg);color:var(--tx);font-family:'Noto Sans Malayalam',system-ui,sans-serif;line-height:1.6}
@@ -126,10 +127,12 @@ function applyQ(){const q=getQ();if(!q.length)return;q.forEach(r=>{
         db.marks[r.cls][sid][sub]=db.marks[r.cls][sid][sub]||{};
         if(r.exam==='prac'){
            Object.keys(r.data[sid][sub]).forEach(comp=>{
-              db.marks[r.cls][sid][sub][comp]=r.data[sid][sub][comp];
+              if(r.data[sid][sub][comp] === null) delete db.marks[r.cls][sid][sub][comp];
+              else db.marks[r.cls][sid][sub][comp]=r.data[sid][sub][comp];
            });
         } else {
-           db.marks[r.cls][sid][sub][r.exam]=r.data[sid][sub];
+           if(r.data[sid][sub][r.exam] === null) delete db.marks[r.cls][sid][sub][r.exam];
+           else db.marks[r.cls][sid][sub][r.exam]=r.data[sid][sub][r.exam];
         }
       });
     });
@@ -630,11 +633,11 @@ function doSubmitMarks(){
   const tab=mkState.tab;
   const rows={};
   document.querySelectorAll('.mk-in').forEach(inp=>{
-    const v=inp.value.trim();if(v==='')return;
+    const v=inp.value.trim();
     const sid=inp.dataset.sid,sub=inp.dataset.sub,f=inp.dataset.f;
     rows[sid]=rows[sid]||{};
     rows[sid][sub]=rows[sid][sub]||{};
-    rows[sid][sub][f] = parseFloat(v);
+    rows[sid][sub][f] = v === '' ? null : parseFloat(v);
   });
   if(!Object.keys(rows).length)return alert('ഒരു മാർക്കും നൽകിയിട്ടില്ല');
   
@@ -644,7 +647,8 @@ function doSubmitMarks(){
     Object.keys(rows[sid]).forEach(sub=>{
       db.marks[c.id][sid][sub]=db.marks[c.id][sid][sub]||{};
       Object.keys(rows[sid][sub]).forEach(f=>{
-        db.marks[c.id][sid][sub][f]=rows[sid][sub][f];
+        if (rows[sid][sub][f] === null) delete db.marks[c.id][sid][sub][f];
+        else db.marks[c.id][sid][sub][f]=rows[sid][sub][f];
       });
     });
   });
