@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ml"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -32,6 +33,35 @@ table.regt{width:100%;table-layout:fixed;border-collapse:collapse}table.regt th,
 
 @media print{#print table.regt{width:100%!important;table-layout:fixed!important}#print table.regt td,#print table.regt th{overflow:visible!important;word-break:break-word;overflow-wrap:anywhere;padding:2px 1px}}
 @media print{@page{size:A4 landscape;margin:6mm}html,body{padding:0!important;margin:0!important;max-width:none!important;background:#fff}body>*:not(#print){display:none!important}#print{display:block;color:#000;background:#fff;width:100%;box-sizing:border-box;padding:0 5mm;overflow:hidden}#print h3{margin:0 0 6px}#print table{width:100%!important;table-layout:fixed}#print td,#print th{overflow:hidden;word-break:break-word;padding:2px 1px}#print td[style*="nowrap"]{white-space:nowrap!important;text-overflow:ellipsis}#print table{font-size:9px}}
+
+@media screen{
+html{font-size:17.5px}
+body{max-width:1000px;padding:0 16px 48px}
+h1{font-size:24px;margin:0 -16px 12px;padding:26px 20px 22px;background:linear-gradient(135deg,#0b4d36,#0f6a49 55%,#1b8a60);color:#fff;border-radius:0 0 28px 28px;box-shadow:0 8px 24px rgba(15,106,73,.25)}
+.card{border-radius:20px;padding:20px;border-color:transparent;box-shadow:0 2px 10px rgba(15,60,40,.08);transition:box-shadow .25s}
+.card:hover{box-shadow:0 6px 20px rgba(15,60,40,.14)}
+.card>b:first-child{display:block;font-size:19px;color:var(--ac);margin-bottom:8px;padding-bottom:8px;border-bottom:2px solid var(--ac2)}
+button{border-radius:14px;transition:transform .15s,box-shadow .2s,background .2s}
+button:hover{box-shadow:0 3px 10px rgba(15,60,40,.18)}
+button:active{transform:scale(.97)}
+button.on,button.pri{background:linear-gradient(135deg,#0f6a49,#1b8a60);border-color:transparent;color:#fff}
+.tabs button{font-size:16px;padding:11px 18px}
+.tabs button.on{box-shadow:0 4px 12px rgba(15,106,73,.35)}
+input,select,textarea{border-radius:14px;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px rgba(27,138,96,.22)}
+label{font-size:14px}.mu{font-size:14px}
+.row{border-radius:12px;transition:background .2s}.row:hover{background:var(--ac2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;margin:0;padding:7px 14px;border:1px solid var(--bd);border-radius:999px;font-size:15px;color:var(--tx);cursor:pointer;transition:background .2s,border-color .2s}
+.chip input{width:auto;min-height:0;margin:0}
+.chip:has(input:checked){background:var(--ac2);border-color:var(--ac);color:var(--ac);font-weight:600}
+details.adv{margin-top:14px;border:1px dashed var(--bd);border-radius:14px;padding:8px 14px}
+details.adv summary{cursor:pointer;color:var(--mu);font-size:14px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#pg.anim>*{animation:rise .4s ease both}
+#pg.anim>*:nth-child(2){animation-delay:.05s}#pg.anim>*:nth-child(3){animation-delay:.1s}#pg.anim>*:nth-child(4){animation-delay:.15s}#pg.anim>*:nth-child(n+5){animation-delay:.2s}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <h1 id="ttl">മദ്രസ മാനേജർ – അഡ്മിൻ</h1>
 <div style="background:#b3261e;color:#fff;padding:10px 14px;border-radius:12px;margin:8px 0;font-weight:600">⚠ ഡ്യൂപ്ലിക്കേഷൻ ടെസ്റ്റ് പാനൽ – ഇതിൽ "എല്ലാ ഡാറ്റയും മായ്ക്കുക" ഉണ്ട്. ഇത് യഥാർത്ഥ Sheet-നെയും ബാധിക്കും.</div><div class="mu" id="sv"></div>
@@ -67,17 +97,17 @@ let tab='dash';
 const sel={cls:null,date:today,from:today.slice(0,8)+'01',to:iso(new Date(+today.slice(0,4),+today.slice(5,7),0)),all:true};
 const st=t=>{$('#sv').textContent=t};
 let saving=Promise.resolve();
-function save(){const p={pin:PIN,data:{settings:{madrasa:db.madrasa,mno:db.mno,next:db.next,ys:db.ys||'',vac:db.vac||'',sadar:db.sadar||''},classes:db.classes,teachers:db.teachers,students:db.students}};
+function save(){if(db.closed&&!sel.pinOk){const q=prompt('ഇത് അടച്ച അധ്യയന വർഷമാണ്. മാറ്റം വരുത്താൻ PIN വീണ്ടും നൽകുക');if(q!==PIN){alert('മാറ്റം റദ്ദാക്കി');loadYear(sel.yr);return}sel.pinOk=true}const p={pin:PIN,yr:sel.yr||'',data:{settings:{madrasa:db.madrasa,mno:db.mno,next:db.next,ys:db.ys||'',vac:db.vac||'',sadar:db.sadar||''},classes:db.classes,teachers:db.teachers,students:db.students}};
 st('സേവ് ചെയ്യുന്നു…');saving=saving.then(()=>api('adminSave',p)).then(()=>st('✓ Google Sheet-ൽ സേവ് ചെയ്തു')).catch(e=>{st('⚠ സേവ് പരാജയം');alert('Sheet-ലേക്ക് സേവ് ചെയ്യാനായില്ല: '+e.message)})}
 function delApp(id){api('delApp',{pin:PIN,id}).catch(e=>alert(e.message))}
 async function login(p){p=p||$('#pin').value.trim();if(!p)return;st('ലോഡ് ചെയ്യുന്നു…');
-try{Object.assign(db,await api('adminLoad',{pin:p}));PIN=p;sessionStorage.setItem('madrasa_pin',p)}catch(e){sessionStorage.removeItem('madrasa_pin');st('');return alert(e.message)}
+try{Object.assign(db,await api('adminLoad',{pin:p,yr:''}));sel.yr=db.curYr;PIN=p;sessionStorage.setItem('madrasa_pin',p)}catch(e){sessionStorage.removeItem('madrasa_pin');st('');return alert(e.message)}
 if(!db.classes.length&&!db.students.length&&!db.teachers.length){db.classes=[{id:'c1',name:'ക്ലാസ് 1',sess:'1',teacher:''},{id:'c2',name:'ക്ലാസ് 2',sess:'2',teacher:''}];save()}
 if(!db.classes.find(c=>c.id==sel.cls))sel.cls=db.classes[0]?.id;
 $('#gate').style.display='none';$('#app').style.display='';if(db.madrasa)$('#ttl').textContent=db.madrasa;st('');go()}
 const reload=()=>saving.then(()=>login(PIN));
 function logout(){sessionStorage.removeItem('madrasa_pin');location.reload()}
-function go(){admin_()}
+function go(){admin_();const g=$('#pg');if(g){g.classList.add('anim');setTimeout(()=>g.classList.remove('anim'),700)}}
 
 async function clearAll(){if(prompt('Sheet-ലെ എല്ലാ ഡാറ്റയും മായ്ക്കും (മുമ്പ് Drive-ൽ ബാക്കപ്പ് എടുക്കും). തുടരാൻ CLEAR എന്ന് ടൈപ്പ് ചെയ്യുക')!=='CLEAR')return;st('മായ്ക്കുന്നു…');
 try{const n=await api('clearAll',{pin:PIN,confirm:'CLEAR'});alert('എല്ലാം മായ്ച്ചു. ബാക്കപ്പ് Drive-ൽ: '+n);location.reload()}catch(e){st('');alert('പരാജയം: '+e.message)}}
@@ -100,10 +130,33 @@ const inC=(s,c,a,b)=>clsOn(s,a)==c||clsOn(s,b)==c||(s.hist||[]).some(e=>e.c==c&&
 const waLink=(p,t)=>{const d=String(p||'').replace(/\D/g,'');if(!d)return'';return'https://wa.me/'+(d.length==10?'91'+d:d)+'?text='+encodeURIComponent(t||'')};
 const waBtn=(p,l,t)=>{const h=waLink(p,t);return h?`<a class="sm" style="text-decoration:none;border:1px solid var(--bd);padding:6px 10px;border-radius:10px;background:#1f7a4c;color:#fff;font-size:13px" target="_blank" rel="noopener" href="${h}">${l}</a>`:'<span class="mu">ഫോൺ ഇല്ല</span>'};
 let sub={st:'apps',te:'mreg'};
-function admin_(){const T=[['dash','🏠 ഡാഷ്ബോർഡ്'],['st','👦 വിദ്യാർത്ഥികൾ'],['te','👳 അധ്യാപകർ'],['set','⚙️ ക്രമീകരണം']];
+function admin_(){const T=[['dash','🏠 ഡാഷ്ബോർഡ്'],['st','👦 വിദ്യാർത്ഥികൾ'],['te','👳 അധ്യാപകർ'],['req','📝 തിരുത്തൽ അപേക്ഷ'],['set','⚙️ ക്രമീകരണം']];
 const S={st:[['apps','അപേക്ഷകൾ ('+db.apps.length+')'],['stu','കുട്ടികൾ'],['reg','അഡ്മിഷൻ രജിസ്റ്റർ'],['attp','അറ്റൻഡൻസ് രജിസ്റ്റർ'],['mrk','മാർക്ക് രജിസ്റ്റർ'],['promo','പ്രൊമോഷൻ'],['tc','📄 TC'],['calls','📞 വിളിക്കേണ്ടവർ'],['clsprint','🖨️ ക്ലാസ് ലിസ്റ്റ്'],['bonafide','📜 പഠന സാക്ഷ്യപത്രം']],te:[['mreg','മുഅല്ലിം രജിസ്റ്റർ'],['sig','സിഗ്നേച്ചർ രജിസ്റ്റർ'],['trel','📜 വിടുതൽ / സേവന സർട്ടിഫിക്കറ്റ്']]};
-$('#app').innerHTML='<p><button class="sm" onclick="reload()">🔄 പുതുക്കുക</button> <button class="sm" onclick="logout()">🔒 പുറത്തുകടക്കുക</button></p>'+tabs(T)+(S[tab]?'<div class="tabs">'+S[tab].map(([k,v])=>`<button class="sm ${sub[tab]==k?'on':''}" onclick="sub['${tab}']='${k}';go()">${v}</button>`).join('')+'</div>':'')+'<div id="pg"></div>';
-({dash,apps,stu,reg,attp,mrk,promo,tc:tcTab,calls:callsTab,clsprint:clsPrintTab,bonafide:bonafideTab,mreg,sig,trel:tRelTab,set})[S[tab]?sub[tab]:tab]()}
+$('#app').innerHTML='<p><button class="sm" onclick="reload()">🔄 പുതുക്കുക</button> <button class="sm" onclick="logout()">🔒 പുറത്തുകടക്കുക</button></p>'+yearBar()+tabs(T)+(S[tab]?'<div class="tabs">'+S[tab].map(([k,v])=>`<button class="sm ${sub[tab]==k?'on':''}" onclick="sub['${tab}']='${k}';go()">${v}</button>`).join('')+'</div>':'')+'<div id="pg"></div>';
+({dash,apps,stu,reg,attp,mrk,promo,tc:tcTab,calls:callsTab,clsprint:clsPrintTab,bonafide:bonafideTab,mreg,sig,trel:tRelTab,set,req:reqPage})[S[tab]?sub[tab]:tab]()}
+function reqPage(){
+  const all=db.requests||[];
+  const P=all.filter(r=>r.status==='pending');
+  const H=all.filter(r=>r.status!=='pending').slice(-20).reverse();
+  const nm=(c,nos)=>{const st=db.students.filter(s=>String(s.classId)===String(c));return (nos||[]).map(n=>{const s=st.find(x=>+x.no===+n);return s?esc(s.name):String(n)}).join(', ')||'ആരുമില്ല'};
+  const tn=id=>(db.teachers.find(t=>String(t.id)===String(id))||{}).name||'';
+  const cn=id=>(db.classes.find(c=>String(c.id)===String(id))||{}).name||'';
+  const card=r=>{
+    const cur=db.att[r.cls+'|'+r.date]||{};
+    const ct=cur.holiday?'അവധി: '+esc(cur.holiday):'ഗൈർഹാജർ: '+nm(r.cls,cur.absent);
+    const rt=(r.req&&r.req.holiday)?'അവധി: '+esc(r.req.holiday):'ഗൈർഹാജർ: '+nm(r.cls,(r.req&&r.req.absent)||[]);
+    return `<div class="card"><b>${esc(cn(r.cls))}</b> · ${D(r.date)}<div class="mu">അപേക്ഷിച്ചത്: ${esc(tn(r.by))}</div><p><b>നിലവിൽ:</b> ${ct}</p><p><b>മാറ്റം:</b> ${rt}</p><p><b>കാരണം:</b> ${esc(r.reason)}</p><input id="rn${r.id}" placeholder="കുറിപ്പ് (ഐച്ഛികം)"><p><button class="sm" onclick="reqDo('${r.id}',false)">തള്ളുക</button> <button class="pri sm" onclick="reqDo('${r.id}',true)">അംഗീകരിക്കുക</button></p></div>`;
+  };
+  $('#pg').innerHTML=(P.length?P.map(card).join(''):'<p class="mu">തീർപ്പാകാത്ത അപേക്ഷകളില്ല.</p>')+
+    (H.length?'<h2>മുമ്പ് തീർപ്പാക്കിയവ</h2><div class="card">'+H.map(r=>`<div class="row"><span>${D(r.date)} · ${esc(cn(r.cls))} · ${esc(tn(r.by))}</span><span class="mu">${r.status==='approved'?'അംഗീകരിച്ചു':'തള്ളി'}${r.note?' – '+esc(r.note):''}</span></div>`).join('')+'</div>':'');
+}
+async function reqDo(id,ok){
+  const note=($('#rn'+id)||{}).value||'';
+  try{
+    await api('reqDecide',{pin:PIN,id:id,approve:ok,note:note});
+    await reload();
+  }catch(e){ alert(e.message); }
+}
 function dash(){const t=today,pend=db.classes.map(c=>({c,p:pending(c.id)})).filter(x=>x.p.length);
 const lng=[];db.classes.forEach(c=>{const ks=Object.keys(db.att).filter(k=>k.startsWith(c.id+'|')&&!db.att[k].holiday).map(k=>k.split('|')[1]).sort().slice(-10);if(ks.length<10)return;stuIn(c.id).forEach(s=>{if(s.joined<=ks[0]&&ks.every(d=>db.att[c.id+'|'+d].absent.includes(s.no)))lng.push(s.no+'. '+esc(s.name)+' ('+esc(c.name)+')')})});
 const lngH=lng.length?'<h2>10 പ്രവൃത്തി ദിവസമായി വരാത്തവർ</h2><div class="card">'+lng.map(x=>'<div class="row">'+x+'</div>').join('')+'<p class="mu">വിടുതൽ ചെയ്യേണ്ടതുണ്ടോ എന്ന് നോക്കുക (കുട്ടികൾ ടാബ്).</p></div>':'';
@@ -266,7 +319,7 @@ function mrk(){
   const fd=d=>d?d.split('-').reverse().join('-'):'........';
   const ys0=ysFor(new Date().toISOString().slice(0,10));
   const twd=Object.keys(db.att||{}).filter(k=>{const p=k.split('|');return p[0]==c&&p[1]>=ys0&&!db.att[k].holiday}).length;
-  const st=db.students.filter(s=>clsOn(s,sel.from||'2026-06-01')==c).sort((a,b)=>(a.no||0)-(b.no||0));
+  const st=db.students.filter(s=>clsOn(s,today)==c).sort((a,b)=>(a.no||0)-(b.no||0));
   const list=(clsObj.subs&&clsObj.subs.length)?clsObj.subs:DEF_SUBS;
   const subs=list.filter(x=>x!==PRAC_NAME).slice(0,5).sort((a,b)=>(a===HIFZ_NAME)-(b===HIFZ_NAME)), hs=subs.slice(), hasPrac=list.includes(PRAC_NAME);
   const getM=(sid,sub,k)=>{
@@ -562,11 +615,25 @@ const tbl=`<style>
 </style>${bh('ISLAMIC EDUCATIONAL BOARD','MU-ALLIM SIGNATURE REGISTER')}<div style="display:flex;justify-content:space-between;margin:5px 0;font-size:12.5px;font-weight:600"><span>മദ്രസ: ${esc(db.madrasa||'')} (${esc(db.mno||'')})</span><span>മാസം: ${lbl(ms,me)} ${ms.slice(0,4)}</span></div><table class="regt msig-tbl"><colgroup><col style="width:3.5%"><col style="width:13.5%">${days.map(()=>`<col style="width:${dayW}%">`).join('')}</colgroup><thead><tr><th>നമ്പർ</th><th>പേര്</th>${days.map(d=>`<th>${+d.slice(8)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table><div class="msig-foot"><span>സദർ മുഅല്ലിം: ..................................................</span><span>മുഫത്തിഷ്: ..................................................</span></div>`;
 window._sg=tbl;$('#pg').innerHTML=`${rng('sig')}<p class="mu">ഓരോ ദിവസവും രണ്ട് വരി (സെക്ഷൻ 1, 2). അധ്യാപകൻ ആ സെക്ഷനിലെ ക്ലാസ് ഹാജർ സമർപ്പിച്ചാൽ ഒപ്പ് 90° തിരിഞ്ഞും, ഒപ്പില്ലെങ്കിൽ പേര് കള്ളിയിൽ ഒതുങ്ങിയും വരും.</p>${btns('_sg','signature-register')}<div class="scroll card">${tbl}</div>`}
 function set(){$('#pg').innerHTML=`<div class="card"><b>മദ്രസ</b>${f('m_name','മദ്രസയുടെ പേര്','text',db.madrasa)}${f('m_no','മദ്രസയുടെ രജിസ്റ്റർ നമ്പർ','text',db.mno||'')}${f('m_next','അടുത്ത പ്രവേശന നമ്പർ','number',db.next)}<p><button onclick="db.madrasa=val('m_name');db.mno=val('m_no');db.next=+val('m_next');save();alert('സേവ് ചെയ്തു')">സേവ്</button></p></div>
-<div class="card"><b>ക്ലാസുകൾ</b>${db.classes.map(c=>`<div class="row"><span>${c.name} · സെക്ഷൻ ${c.sess} · ${db.teachers.find(t=>t.id==c.teacher)?.name||'-'}</span><label>ഡിവിഷൻ <select onchange="setDiv('${c.id}',this.value)">${['','A','B','C','D'].map(v=>`<option value="${v}" ${v==(c.div||'')?'selected':''}>${v||'ഇല്ല'}</option>`).join('')}</select></label> <div>${SUBJECTS.map((s,i)=>`<label><input type="checkbox" ${(c.subs||DEF_SUBS).includes(s)?'checked':''} onchange="togSub('${c.id}',${i},this.checked)"> ${s}</label>`).join(' ')}</div><button class="sm" onclick="delC('${c.id}')">നീക്കുക</button></div>`).join('')}
+<div class="card"><b>ക്ലാസുകൾ</b><p class="mu">ക്ലാസിൽ ക്ലിക്ക് ചെയ്താൽ വിവരങ്ങൾ തുറക്കും</p>${classRowsHtml()}
 ${f('c_name','പുതിയ ക്ലാസിൻ്റെ പേര്')}<div class="g"><label>ഡിവിഷൻ<select id="c_d"><option value="">ഇല്ല</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label><label>സെക്ഷൻ<select id="c_s"><option>1</option><option>2</option></select></label><label>ക്ലാസ് അധ്യാപകൻ<select id="c_t">${opts(db.teachers)}</select></label></div><div>വിഷയങ്ങൾ: ${SUBJECTS.map((s,i)=>`<label><input type="checkbox" class="c_sub" value="${i}" ${i<5||i==6?'checked':''}> ${s}</label>`).join(' ')}</div><button onclick="addC()">ക്ലാസ് ചേർക്കുക</button></div>
-${setCard()}${trimCard()}<div class="card"><b>ബാക്കപ്പ്</b><p><button class="pri" onclick="driveBk()">☁ Google Drive-ലേക്ക് ബാക്കപ്പ്</button></p><p><button onclick="bk()">ബാക്കപ്പ് ഫോണിലേക്ക് ഡൗൺലോഡ്</button></p><p><button class="sm" onclick="chPin()">അഡ്മിൻ PIN മാറ്റുക</button></p><p><button class="sm" style="background:#b3261e;color:#fff;border-color:#b3261e" onclick="clearAll()">🗑 ടെസ്റ്റ്: എല്ലാ ഡാറ്റയും മായ്ക്കുക</button></p><label>റീസ്റ്റോർ (ബാക്കപ്പ് ഫയൽ)<input type="file" accept=".json" onchange="rs(this.files[0])"></label></div>`}
+${yearsCard()}<div class="card"><b>ബാക്കപ്പ്</b><p><button class="pri" onclick="driveBk()">☁ Google Drive-ലേക്ക് ബാക്കപ്പ്</button></p><p><button onclick="bk()">ബാക്കപ്പ് ഫോണിലേക്ക് ഡൗൺലോഡ്</button></p><p><button class="sm" onclick="chPin()">അഡ്മിൻ PIN മാറ്റുക</button></p><p><button class="sm" style="background:#b3261e;color:#fff;border-color:#b3261e" onclick="clearAll()">🗑 ടെസ്റ്റ്: എല്ലാ ഡാറ്റയും മായ്ക്കുക</button></p><label>റീസ്റ്റോർ (ബാക്കപ്പ് ഫയൽ)<input type="file" accept=".json" onchange="rs(this.files[0])"></label></div>`}
 function addC(){if(!val('c_name'))return;db.classes.push({id:'c'+Date.now(),name:val('c_name')+($('#c_d').value?' '+$('#c_d').value:''),cls:val('c_name'),div:$('#c_d').value,sess:$('#c_s').value,teacher:$('#c_t').value,subs:[...document.querySelectorAll('.c_sub:checked')].map(x=>SUBJECTS[+x.value]).filter((x,i,a)=>x===PRAC_NAME||a.filter(y=>y!==PRAC_NAME).indexOf(x)<5)});save();set()}
-function setDiv(id,v){const c=db.classes.find(x=>x.id==id);if(!c)return;c.cls=c.cls||c.name;c.div=v;c.name=c.cls+(v?' '+v:'');save();set()}
+function setDiv(id,v){const c=db.classes.find(x=>x.id==id);if(!c)return;v=String(v||'').trim().slice(0,10);const base=c.cls||c.name;if(db.classes.some(x=>x!==c&&(x.cls||x.name)==base&&(x.div||'')==v)){alert('ഈ ഡിവിഷൻ ഈ ക്ലാസിൽ ഇതിനകം ഉണ്ട്');set();return}c.cls=base;c.div=v;c.name=c.cls+(v?' '+v:'');save();set()}
+function setCT(id,v){const c=db.classes.find(x=>x.id==id);if(!c)return;c.teacher=v;save();set()}
+function setCEx(id,k,f,v){const c=db.classes.find(x=>x.id==id);if(!c)return;c.exam=c.exam||{};(c.exam[k]=c.exam[k]||{})[f]=v;save()}
+function clsDetail(c){
+const exH=(k,l)=>{const e=(c.exam||{})[k]||{};return `<label>${l} മുതൽ<input type="date" value="${e.from||''}" onchange="setCEx('${c.id}','${k}','from',this.value)"></label><label>${l} വരെ<input type="date" value="${e.to||''}" onchange="setCEx('${c.id}','${k}','to',this.value)"></label>`};
+const all=SUBJECTS.concat((c.subs||[]).filter(x=>!SUBJECTS.includes(x))),cur=c.subs||DEF_SUBS;
+return `<div class="g"><label>അധ്യാപകൻ<select onchange="setCT('${c.id}',this.value)">${opts(db.teachers,c.teacher)}</select></label><label>ഡിവിഷൻ<input list="divs" value="${esc(c.div||'')}" placeholder="ഇല്ല" onchange="setDiv('${c.id}',this.value)"></label></div><div style="margin:12px 0"><span class="mu">വിഷയങ്ങൾ (പ്രാക്ടിക്കൽ ഒഴികെ പരമാവധി 5)</span><div class="chips">${all.map(x=>`<label class="chip"><input type="checkbox" data-n="${esc(x)}" ${cur.includes(x)?'checked':''} onchange="togSub2('${c.id}',this.dataset.n,this.checked)">${esc(x)}</label>`).join('')}</div><div style="display:flex;gap:8px;align-items:center"><input id="ns_${c.id}" maxlength="40" placeholder="പുതിയ വിഷയം ചേർക്കുക"><button class="sm" onclick="addSub('${c.id}')">ചേർക്കുക</button></div></div><div class="g">${exH('half','അർദ്ധവാർഷികം')}${exH('ann','വാർഷികം')}</div><p><button class="sm" onclick="delC('${c.id}')">ക്ലാസ് നീക്കുക</button></p>`;
+}
+function togSub2(id,n,on){const c=db.classes.find(x=>x.id==id);if(!c)return;const a=c.subs||[...DEF_SUBS];if(on&&n!==PRAC_NAME&&a.filter(x=>x!==PRAC_NAME).length>=5){alert('പരമാവധി 5 വിഷയം മാത്രം');set();return}c.subs=on?(a.includes(n)?a:a.concat([n])):a.filter(x=>x!==n);c.subsUpd=Date.now();save();set()}
+function addSub(id){const c=db.classes.find(x=>x.id==id);if(!c)return;const n=String($('#ns_'+id).value||'').replace(/[<>"]/g,'').trim().slice(0,40);if(!n)return;const a=c.subs||[...DEF_SUBS];if(a.includes(n))return alert('ഈ വിഷയം ഇതിനകം ഉണ്ട്');if(n!==PRAC_NAME&&a.filter(x=>x!==PRAC_NAME).length>=5)return alert('പരമാവധി 5 വിഷയം മാത്രം');c.subs=a.concat([n]);c.subsUpd=Date.now();save();set()}
+function classRowsHtml(){
+const dl='<datalist id="divs"><option value="A"><option value="B"><option value="C"><option value="D"></datalist>';
+return dl+db.classes.map(c=>{const open=sel.opc===c.id;const tn=(db.teachers.find(t=>t.id==c.teacher)||{}).name||'–';
+return `<div class="row" style="flex-direction:column;align-items:stretch;cursor:pointer" onclick="sel.opc='${open?'':c.id}';set()"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>${esc(c.name)}</b> · സെക്ഷൻ ${c.sess}</span><span class="mu">${esc(tn)} ${open?'▲':'▼'}</span></div>${open?`<div style="cursor:auto" onclick="event.stopPropagation()">${clsDetail(c)}</div>`:''}</div>`}).join('');
+}
 function togSub(id,i,on){const c=db.classes.find(x=>x.id==id);if(!c)return;const a=c.subs||[...DEF_SUBS],s=SUBJECTS[i];if(on&&s!==PRAC_NAME&&a.filter(x=>x!==PRAC_NAME).length>=5){alert('പരമാവധി 5 വിഷയം മാത്രം');set();return}c.subs=SUBJECTS.filter(x=>x==s?on:a.includes(x));save()}
 
 function promo(){const c=db.classes.find(x=>x.id==sel.pc)?sel.pc:db.classes[0]?.id;sel.pc=c;
@@ -681,8 +748,14 @@ const sName=T=>T.ssig?'':((db.teachers.find(t=>t.id==(T.signer||db.sadar))||{}).
 const bh=(t,s,ml)=>{const m=ml!==undefined?ml:(t.startsWith('ISLAMIC')?'സമസ്ത കേരള സുന്നി വിദ്യാഭ്യാസ ബോർഡ്':'');return`<div style="text-align:center;margin-bottom:4px"><b style="font-size:15px">${t}</b><br><b>${s}</b>${m?'<br>'+m:''}</div>`};
 const btnsP=(v,n)=>`<p><button class="pri" onclick="pr(window.${v})">🖨️ പ്രിൻ്റ്</button> <button onclick="pdf('${v}','${n}',0,1,'${n}')">⬇ PDF ഡൗൺലോഡ്</button> <button onclick="pdf('${v}','${n}',1,1,'${n}')">☁ Drive-ലേക്ക്</button></p>`;
 async function askBackup(){if(confirm('മാറ്റം വരുത്തുന്നതിന് മുമ്പ് Google Drive-ലേക്ക് ബാക്കപ്പ് എടുക്കട്ടെ? (ശുപാർശ ചെയ്യുന്നു)'))await driveBk()}
-const setCard=()=>`<div class="card"><b>അധ്യയന വർഷം</b>${f('s_ys','അധ്യയന വർഷം തുടങ്ങുന്ന തീയതി','date',db.ys||'')}${f('s_vac','വെക്കേഷൻ തുടങ്ങുന്ന തീയതി (അറിയുമ്പോൾ നൽകുക)','date',db.vac||'')}<label>സദർ മുഅല്ലിം<select id="s_sadar"><option value="">–</option>${opts(db.teachers,db.sadar)}</select></label><p class="mu">വർഷാരംഭ തീയതി മുതലാണ് പ്രവർത്തി ദിവസങ്ങളും ഹാജറും കണക്കാക്കുന്നത്. വെക്കേഷൻ തുടങ്ങിയ ശേഷമുള്ള ദിവസങ്ങൾ TC-യിൽ എണ്ണില്ല. പുതിയ വർഷത്തിന് മുമ്പ് ബാക്കപ്പ് എടുക്കുക.</p><p><button class="pri" onclick="saveYear()">സേവ് ചെയ്യുക</button></p></div>`;
-async function saveYear(){const ys=val('s_ys'),vac=val('s_vac');if(db.ys&&ys!==db.ys)await askBackup();db.ys=ys;db.vac=vac;db.sadar=$('#s_sadar').value;save();alert('സേവ് ചെയ്തു')}
+const yearsCard=()=>{const Y=(db.years||[]).slice().sort((a,b)=>String(a.start).localeCompare(String(b.start))),open=Y.some(y=>!y.closed);return `<div class="card"><b>അധ്യയന വർഷങ്ങൾ</b><table style="width:100%"><tr><th>വർഷം</th><th>ആരംഭം</th><th>നില</th><th></th></tr>${Y.map(y=>`<tr><td>${esc(y.id)}</td><td>${D(y.start)}</td><td>${y.closed?'അടച്ചത്':'<b>തുറന്നത്</b>'}</td><td>${y.closed?'':`<button class="sm" onclick="closeYr('${esc(y.id)}')">അവസാനിപ്പിക്കുക</button>`}</td></tr>`).join('')}</table>${open?'<p class="mu">ഒരു സമയം ഒരു തുറന്ന വർഷം മാത്രം. നിലവിലെ വർഷം അവസാനിപ്പിച്ച ശേഷമേ പുതിയത് ചേർക്കാനാവൂ.</p>':`<h4>പുതിയ വർഷം</h4>${f('y_name','വർഷം (ഉദാ. 2027-28)')}${f('y_start','ആരംഭ തീയതി','date')}<label><input type="checkbox" id="y_copy" checked> പഴയ വർഷത്തിലെ ക്ലാസ്, അധ്യാപകർ, വിഷയങ്ങൾ പകർത്തുക</label><p><button class="pri" onclick="addYr()">പുതിയ വർഷം തുടങ്ങുക</button></p>`}${Y.some(y=>y.closed)?`<details class="adv"><summary>⚙ കൂടുതൽ ഓപ്ഷനുകൾ</summary><p class="mu">അടച്ച വർഷം തിരികെ തുറക്കാൻ. PIN വീണ്ടും നൽകണം.</p><div class="g"><label>വർഷം<select id="y_sel">${Y.filter(y=>y.closed).map(y=>`<option>${esc(y.id)}</option>`).join('')}</select></label><label>PIN<input type="password" id="y_pin" autocomplete="off"></label></div><p><button class="sm" onclick="reopenYr()">തിരികെ തുറക്കുക</button></p></details>`:''}<hr><label>സദർ മുഅല്ലിം<select id="s_sadar">${opts(db.teachers,db.sadar)}</select></label><p><button class="pri" onclick="sadarSave()">സേവ് ചെയ്യുക</button></p></div>`};
+function yearBar(){const Y=(db.years||[]).slice().sort((a,b)=>String(a.start).localeCompare(String(b.start)));if(!Y.length)return'';return `<p class="mu">അധ്യയന വർഷം: <select onchange="loadYear(this.value)">${Y.map(y=>`<option value="${esc(y.id)}" ${y.id==db.curYr?'selected':''}>${esc(y.id)}${y.closed?' (അടച്ചത്)':''}</option>`).join('')}</select></p>`}
+async function loadYear(y){st('ലോഡ് ചെയ്യുന്നു…');try{const d=await api('adminLoad',{pin:PIN,yr:y||''});const prev=sel.yr;Object.assign(db,d);sel.yr=d.curYr;if(prev!==d.curYr)sel.pinOk=false;st('');go()}catch(e){st('');alert(e.message)}}
+async function yrCall(action,data,msg){st('സേവ് ചെയ്യുന്നു…');try{await api(action,Object.assign({pin:PIN},data));alert(msg);await loadYear(sel.yr)}catch(e){st('');alert(e.message)}}
+function addYr(){const name=val('y_name'),start=val('y_start');if(!name||!start)return alert('വർഷവും ആരംഭ തീയതിയും നൽകുക');yrCall('newYear',{name,start,copy:$('#y_copy').checked},'പുതിയ വർഷം തുടങ്ങി')}
+function closeYr(id){if(!confirm(id+' അവസാനിപ്പിക്കട്ടെ? അതിനുശേഷം അധ്യാപകർക്ക് ഈ വർഷത്തിൽ മാറ്റം വരുത്താനാവില്ല.'))return;yrCall('closeYear',{yr:id},'വർഷം അവസാനിപ്പിച്ചു')}
+function reopenYr(){const id=$('#y_sel').value,pin=$('#y_pin').value;if(pin!==PIN)return alert('PIN ശരിയല്ല');if(!confirm(id+' തിരികെ തുറക്കട്ടെ?'))return;yrCall('reopenYear',{yr:id},'വർഷം തുറന്നു')}
+async function sadarSave(){db.sadar=$('#s_sadar').value;save();alert('സേവ് ചെയ്തു')}
 function tdays(a,b){const ys=ysFor(a),inR=d=>d>=a&&d<=b,W=new Set(),T={};Object.keys(db.att).forEach(k=>{const[c,d]=k.split('|'),r=db.att[k];if(r.holiday||d<ys||d>b)return;W.add(d);if(r.by)(T[r.by]=T[r.by]||new Set()).add(d)});
 const wR=[...W].filter(inR).length;
 return`<h4 style="margin:10px 0 4px">അധ്യാപകരുടെ പ്രവർത്തി ദിവസങ്ങൾ</h4><table style="width:100%"><tr><th>നമ്പർ</th><th>പേര്</th><th>ഈ കാലയളവിലെ പ്രവർത്തി ദിവസം</th><th>ഹാജരായ ദിവസം</th><th>വർഷാരംഭം മുതൽ പ്രവർത്തി ദിവസം</th><th>ഹാജരായ ദിവസം</th></tr>${db.teachers.map((t,i)=>{const s=T[t.id]||new Set();return`<tr><td>${i+1}</td><td style="text-align:left">${t.name}</td><td>${wR}</td><td>${[...s].filter(inR).length}</td><td>${W.size}</td><td>${s.size}</td></tr>`}).join('')}</table>`}
